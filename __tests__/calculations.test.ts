@@ -100,6 +100,53 @@ describe('calculateRequiredExitPrice', () => {
     expect(calculateRequiredExitPrice([position], 0.1, asOf)).toBeCloseTo(123.369217, 5);
   });
 
+  const buy = (price: number, quantity: number, executedAt: string): NonNullable<Position['lots']>[number] =>
+    ({ type: 'BUY', price, quantity, executedAt, hasCommission: false, commissionAmount: 0 });
+  const sell = (price: number, quantity: number, executedAt: string): NonNullable<Position['lots']>[number] =>
+    ({ ...buy(price, quantity, executedAt), type: 'SELL' });
+
+  it('does not reduce the remaining target after taking a profit, even if the raw target becomes negative', () => {
+    const first = buy(100, 10, '2024-01-01T00:00:00Z');
+    const before = calculateRequiredExitPrice([{ ...basePosition, lots: [first] }], .1, asOf);
+    const after = { ...basePosition, quantity: 6, lots: [first, sell(400, 4, '2025-01-01T00:00:00Z')] };
+    expect(before).toBeGreaterThan(110);
+    expect(calculateRequiredExitPrice([after], .1, asOf)).toBeCloseTo(before!, 8);
+    expect(calculateSymbolExceptionAssessment([after], 120, .1, asOf)?.realizedProfitUsd).toBe(1200);
+  });
+
+  it('keeps the full pre-sale target when an expensive FIFO lot is sold, not just the cheaper remaining-lot target', () => {
+    const lots = [
+      buy(160, 5, '2024-01-01T00:00:00Z'),
+      buy(80, 5, '2024-02-01T00:00:00Z'),
+    ];
+    const before = calculateRequiredExitPrice([{ ...basePosition, lots }], 0, asOf);
+    expect(before).toBe(120);
+    expect(calculateRequiredExitPrice([{ ...basePosition, quantity: 5, lots: [
+      ...lots, sell(180, 5, '2024-12-01T00:00:00Z'),
+    ] }], 0, asOf)).toBeCloseTo(120, 8);
+  });
+
+  it('preserves a higher target from a previous partial loss when a later sale realizes profit in another account', () => {
+    const losing = { ...basePosition, quantity: 3, lots: [
+      buy(100, 5, '2024-01-01T00:00:00Z'), sell(80, 2, '2024-10-01T00:00:00Z'),
+    ] };
+    const other = { ...basePosition, location: 'bank_two', quantity: 5,
+      lots: [buy(100, 5, '2024-01-01T00:00:00Z')] };
+    const after = { ...other, quantity: 3, lots: [...other.lots, sell(180, 2, '2024-11-01T00:00:00Z')] };
+    expect(calculateRequiredExitPrice([losing, other], 0, asOf)).toBeCloseTo(105, 8);
+    expect(calculateRequiredExitPrice([after, losing], 0, asOf)).toBeCloseTo(105, 8);
+  });
+
+  it('lets a new buy refresh the baseline, and a full close removes the target', () => {
+    const initial = buy(100, 10, '2024-01-01T00:00:00Z');
+    const reduced = [initial, sell(150, 4, '2024-09-01T00:00:00Z')];
+    const newBuy = buy(80, 2, '2024-10-01T00:00:00Z');
+    expect(calculateRequiredExitPrice([{ ...basePosition, quantity: 8, lots: [...reduced, newBuy] }], 0, asOf)).toBeCloseTo(70, 8);
+    expect(calculateRequiredExitPrice([{ ...basePosition, quantity: 0, lots: [
+      ...reduced, sell(150, 6, '2024-11-01T00:00:00Z'),
+    ] }], 0, asOf)).toBeUndefined();
+  });
+
   it('includes prior cycles and both accounts for the same symbol', () => {
     const closedCycle: Position = {
       ...basePosition,

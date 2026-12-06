@@ -83,6 +83,31 @@ describe('overview holdings continuity', () => {
     expect(summary.queryByText(/23\.37%/)).not.toBeInTheDocument();
     expect(within(button).queryByText(formatCurrency(110, 'USD', 'en'))).not.toBeInTheDocument();
   });
+  it('keeps the visible target at $120 after recording a profitable partial sale of the older lot', () => {
+    const now = new Date('2025-01-01T00:00:00Z');
+    const start: Position = {
+      id: 'TEST', symbol: 'TEST', display: 'Test Corp', imageUrl: '', entryPrice: 120,
+      quantity: 10, entryDate: '2024-01-01T00:00:00Z', location: 'bank_one',
+      lots: [
+        { type: 'BUY', price: 140, quantity: 5, executedAt: '2024-01-01T00:00:00Z', hasCommission: false, commissionAmount: 0 },
+        { type: 'BUY', price: 100, quantity: 5, executedAt: '2024-02-01T00:00:00Z', hasCommission: false, commissionAmount: 0 },
+      ],
+    };
+    const toMetric = (position: Position) => ({
+      ...calculatePositionMetrics(position, 150, 3.2, 0),
+      requiredExitPrice: calculateRequiredExitPrice([position], 0, now),
+    });
+    const { rerender } = render(<OverviewHoldings metrics={[toMetric(start)]} />);
+    const card = () => within(screen.getByRole('button', { name: 'Expand TEST details' }));
+    expect(card().getByText(formatCurrency(120, 'USD', 'en'))).toBeInTheDocument();
+    const after: Position = { ...start, quantity: 5, lots: [...start.lots!, {
+      type: 'SELL', price: 160, quantity: 5, executedAt: '2024-12-01T00:00:00Z', hasCommission: false, commissionAmount: 0,
+    }] };
+    rerender(<OverviewHoldings metrics={[toMetric(after)]} />);
+    expect(card().getByText(formatCurrency(120, 'USD', 'en'))).toBeInTheDocument();
+    expect(card().queryByText(formatCurrency(80, 'USD', 'en'))).not.toBeInTheDocument();
+  });
+
   it('rounds the target upward to a tradable cent before comparing it with today’s price', () => {
     render(<OverviewHoldings metrics={[{ ...metric('AAPL', 0), requiredExitPrice: 100.001 }]} />);
     const button = screen.getByRole('button', { name: 'Expand AAPL details' });
