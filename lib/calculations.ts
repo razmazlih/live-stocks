@@ -1,5 +1,5 @@
 import { CandleData, HistoricalPoint, PortfolioAllocationDatum, PortfolioPnLDatum, Position, PositionLot, PositionMetrics, PortfolioSummary, PortfolioTimelinePoint, RealizedSale, SymbolExceptionAssessment } from '@/types';
-import { calculateCommissionTotals, computeOpenLots, computeRealizedSales, summarizeLots, hasReconciliation } from '@/lib/positions';
+import { calculateCommissionTotals, computeOpenLots, computeRealizedSales, summarizeLots, hasReconciliation, orderPositionLots } from '@/lib/positions';
 
 export { formatCurrency, formatDate, formatNumber, formatPercent } from '@/lib/display/formatting';
 
@@ -199,6 +199,8 @@ function calculateRealizedSaleTargetUsd(sale: RealizedSale, annualGrowthRate: nu
 /**
  * Returns the per-share exit price required today for all open shares of one symbol.
  * Realized sales keep their actual holding period; open lots are projected through `asOf`.
+ * A partial sale can raise this target, but it can't lower the target of the shares still open.
+ * A new purchase establishes a new baseline; old sales still count in cumulative profit.
  */
 export function calculateRequiredExitPrice(
   positions: Position[],
@@ -238,20 +240,46 @@ export function calculateRequiredExitPrice(
     expectedOpenProfit += lot.totalCost * (expectedFactor - 1);
   }
 
-  const realizedSales = positions.flatMap((position) => computeRealizedSales(position));
-  const realized = realizedSales.reduce(
-    (acc, sale) => {
-      return {
-        actualProfit: acc.actualProfit + sale.profitUsd,
-        expectedProfit: acc.expectedProfit + calculateRealizedSaleTargetUsd(sale, annualGrowthRate),
-      };
-    },
-    { actualProfit: 0, expectedProfit: 0 },
-  );
+  // Keep the existing FIFO order within a source. Use a consistent source order when
+  // different sources report the same execution timestamp.
+  const sourceKeys = (position: Position) => position.location + "\0" + (position.originalId ?? position.id ?? "");
+  const trades = [...positions].sort((a, b) => {
+    const left = sourceKeys(a);
+    const right = sourceKeys(b);
+    return left < right ? -1 : left > right ? 1 : 0;
+  }).flatMap((position) => {
+    const sales = computeRealizedSales(position);
+    let nextSale = 0;
+    return orderPositionLots(position.lots ?? []).map((lot) => ({
+      executedAt: Date.parse(lot.executedAt),
+      sale: lot.type === 'SELL' ? sales[nextSale++] : undefined,
+    }));
+  }).sort((a, b) => a.executedAt - b.executedAt);
 
-  const requiredProceeds = openCostBasis + expectedOpenProfit + realized.expectedProfit - realized.actualProfit;
-  const requiredExitPrice = requiredProceeds / openQuantity;
-  return Number.isFinite(requiredExitPrice) && requiredExitPrice >= 0 ? requiredExitPrice : undefined;
+  const realizedShortfall = trades.reduce((total, { sale }) => sale
+    ? total + calculateRealizedSaleTargetUsd(sale, annualGrowthRate) - sale.profitUsd
+    : total, 0);
+
+  let proceeds = openCostBasis + expectedOpenProfit + realizedShortfall;
+  let quantity = openQuantity;
+  let protectedPrice = proceeds / quantity;
+
+  // Walk back through consecutive sell events to find the highest applicable target.
+  // Reconstruct the pre-sale state at the same valuation time using the actual lots sold,
+  // so even a sale that changes the average FIFO cost cannot lower the remaining goal.
+  for (let index = trades.length - 1; index >= 0; index -= 1) {
+    const { sale } = trades[index];
+    if (!sale) break; // A buy may legitimately reprice the holding.
+    const soldLotTargets = sale.matchedLots?.reduce((total, lot) => {
+      const yearsHeld = Math.max((asOf.getTime() - lot.buyTimestamp) / MS_PER_YEAR, 0);
+      return total + lot.costBasisUsd * Math.pow(1 + annualGrowthRate, yearsHeld);
+    }, 0) ?? sale.costBasisUsd;
+    proceeds += soldLotTargets - calculateRealizedSaleTargetUsd(sale, annualGrowthRate) + sale.profitUsd;
+    quantity += sale.quantity;
+    protectedPrice = Math.max(protectedPrice, proceeds / quantity);
+  }
+
+  return Number.isFinite(protectedPrice) && protectedPrice >= 0 ? protectedPrice : undefined;
 }
 
 /**
