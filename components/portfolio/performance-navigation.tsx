@@ -17,19 +17,21 @@ export function PerformanceHeader({ locale, updated, loading = true, quickAction
   const he = locale === 'he';
   const t = translations[locale];
   return <PageHeader
+    compact
+    className="max-[379px]:[&_button]:w-11 max-[379px]:[&_button]:px-0 max-[379px]:[&_button>span]:hidden"
     title={he ? 'ביצועים' : 'Performance'}
     subtitle={he ? 'התפתחות התיק, היעד האישי והרווחים שמומשו.' : 'Portfolio history, your personal target and realized returns.'}
     icon={LineChart}
     metaBadges={[{ key: 'updated', label: `${t.app.updated} ${updated ?? '—'}`, loading }]}
     quickActions={quickActions}
-    actions={actions ?? <><Skeleton className="h-11 w-11 rounded-lg sm:w-20" /><Skeleton className="h-11 w-28 rounded-lg" /></>}
+    actions={actions ?? <><Skeleton className="h-11 w-11 rounded-lg sm:w-20" /><Skeleton className="h-11 w-28 rounded-lg max-[379px]:w-11" /></>}
   />;
 }
 
 export function PerformanceTabsList({ locale, disabled }: { locale: Locale; disabled?: boolean }) {
   const he = locale === 'he';
-  const triggerClass = 'min-h-11 px-3 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700 sm:px-6';
-  return <TabsList aria-label={he ? 'תצוגת ביצועים' : 'Performance view'} className="mb-5 grid h-auto w-full grid-cols-3 rounded-xl border border-slate-200 bg-white p-1 sm:inline-flex sm:w-auto">
+  const triggerClass = 'min-h-11 min-w-0 self-stretch whitespace-normal px-1 py-1 text-[13px] leading-tight data-[state=active]:font-semibold data-[state=active]:!bg-[var(--control-strong)] data-[state=active]:!text-white sm:px-6 sm:text-sm';
+  return <TabsList aria-label={he ? 'תצוגת ביצועים' : 'Performance view'} className="mb-4 grid h-auto w-full grid-cols-3 rounded-xl border p-1 sm:inline-flex sm:w-auto">
     <TabsTrigger disabled={disabled} value="history" className={triggerClass}>{he ? 'לאורך זמן' : 'History'}</TabsTrigger>
     <TabsTrigger disabled={disabled} value="targets" className={triggerClass}>{he ? 'מול היעד' : 'Personal target'}</TabsTrigger>
     <TabsTrigger disabled={disabled} value="realized" className={triggerClass}>{he ? 'רווח ממומש' : 'Realized returns'}</TabsTrigger>

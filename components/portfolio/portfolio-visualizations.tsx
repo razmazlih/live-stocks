@@ -254,7 +254,7 @@ export function PortfolioVisualizations({ metrics, summary }: PortfolioVisualiza
   const holdingPeriodTotal = holdingPeriodData.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
       <Card className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-6">
         <CardHeader className="relative z-10 space-y-2 border-b border-slate-200/80 bg-white/65 px-5 py-4">
           <CardTitle className="text-lg font-bold tracking-tight text-[var(--color-primary-900)]">
@@ -269,9 +269,9 @@ export function PortfolioVisualizations({ metrics, summary }: PortfolioVisualiza
               <p>{t.dashboard.topMoversEmpty}</p>
             </div>
           ) : (
-            <div className="grid gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-sm font-semibold text-[var(--color-slate-700)]">{t.dashboard.topMoversGainers}</h4>
                   <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                     {t.dashboard.topMoversPositiveLabel}
@@ -282,20 +282,20 @@ export function PortfolioVisualizations({ metrics, summary }: PortfolioVisualiza
                     key={`gainer-${item.symbol}-${index}`}
                     className="group relative overflow-hidden rounded-lg border border-emerald-100 bg-white px-3.5 py-3"
                   >
-                    <div className="relative flex items-center gap-3">
+                    <div className="relative flex items-center gap-2 sm:gap-3">
                       <div className={`min-w-0 flex-1 ${isRtl ? 'text-right' : 'text-left'}`}>
-                        <p className="truncate text-xl leading-none font-semibold tracking-tight text-[var(--color-primary-900)]">{item.display}</p>
+                        <p className="truncate text-base sm:text-xl leading-none font-semibold tracking-tight text-[var(--color-primary-900)]">{item.display}</p>
                         <p className="mt-1 text-xs font-medium tracking-wide text-[var(--color-slate-500)]">{item.symbol}</p>
                       </div>
-                      <div className="w-28 shrink-0 text-center">
-                        <p className="text-lg leading-none font-bold text-emerald-700">{formatValue(item.changeValue)}</p>
+                      <div className="max-w-[55%] shrink-0 break-words text-end sm:w-28 sm:text-center">
+                        <p className="text-base sm:text-lg leading-none font-bold text-emerald-700">{formatValue(item.changeValue)}</p>
                         {typeof item.changePercent === 'number' && Number.isFinite(item.changePercent) && (
                           <p className="mt-1 text-sm font-semibold text-emerald-600">
                             {formatPercent(item.changePercent, locale)}
                           </p>
                         )}
                       </div>
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                      <div className="hidden h-10 w-10 shrink-0 sm:flex items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
                         <ArrowUpRight className="h-5 w-5" />
                       </div>
                     </div>
@@ -309,7 +309,7 @@ export function PortfolioVisualizations({ metrics, summary }: PortfolioVisualiza
               </div>
 
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-sm font-semibold text-[var(--color-slate-700)]">{t.dashboard.topMoversLosers}</h4>
                   <span className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
                     {t.dashboard.topMoversNegativeLabel}
@@ -320,20 +320,20 @@ export function PortfolioVisualizations({ metrics, summary }: PortfolioVisualiza
                     key={`loser-${item.symbol}-${index}`}
                     className="group relative overflow-hidden rounded-lg border border-rose-100 bg-white px-3.5 py-3"
                   >
-                    <div className="relative flex items-center gap-3">
+                    <div className="relative flex items-center gap-2 sm:gap-3">
                       <div className={`min-w-0 flex-1 ${isRtl ? 'text-right' : 'text-left'}`}>
-                        <p className="truncate text-xl leading-none font-semibold tracking-tight text-[var(--color-primary-900)]">{item.display}</p>
+                        <p className="truncate text-base sm:text-xl leading-none font-semibold tracking-tight text-[var(--color-primary-900)]">{item.display}</p>
                         <p className="mt-1 text-xs font-medium tracking-wide text-[var(--color-slate-500)]">{item.symbol}</p>
                       </div>
-                      <div className="w-28 shrink-0 text-center">
-                        <p className="text-lg leading-none font-bold text-rose-700">{formatValue(item.changeValue)}</p>
+                      <div className="max-w-[55%] shrink-0 break-words text-end sm:w-28 sm:text-center">
+                        <p className="text-base sm:text-lg leading-none font-bold text-rose-700">{formatValue(item.changeValue)}</p>
                         {typeof item.changePercent === 'number' && Number.isFinite(item.changePercent) && (
                           <p className="mt-1 text-sm font-semibold text-rose-600">
                             {formatPercent(item.changePercent, locale)}
                           </p>
                         )}
                       </div>
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700">
+                      <div className="hidden h-10 w-10 shrink-0 sm:flex items-center justify-center rounded-lg bg-rose-100 text-rose-700">
                         <ArrowDownRight className="h-5 w-5" />
                       </div>
                     </div>

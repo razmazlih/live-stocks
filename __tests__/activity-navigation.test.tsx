@@ -41,6 +41,24 @@ describe('activity entry points', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('names the list controls and retains sort and page size while filtering', async () => {
+    const rows = [{ id: 'p1', symbol: 'AAPL', display: 'Apple', quantity: 5, entry_price: 100, entry_date: '2026-10-01', location: 'bank_one', image_url: '' }];
+    from.mockImplementation(() => ({ select: () => ({ order: () => Promise.resolve({ data: rows, error: null }) }) }));
+    window.history.replaceState(null, '', '/positions?sort=symbol_asc&pageSize=10');
+    const user = userEvent.setup();
+    render(<PositionsPage />);
+    const search = await screen.findByRole('searchbox', { name: /Search by symbol or name/ });
+    expect(screen.getByRole('combobox', { name: 'Filter by investment source' })).toHaveTextContent('All investment sources');
+    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveTextContent('Symbol (A-Z)');
+    expect(screen.getByRole('combobox', { name: 'Rows' })).toHaveTextContent('10');
+    await user.type(search, 'MSFT');
+    expect(screen.getByText('No positions match the current filters.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(search).toHaveValue('');
+    expect(screen.getByRole('columnheader', { name: 'Asset' })).toHaveAttribute('scope', 'col');
+    expect(window.location.search).toBe('?sort=symbol_asc&pageSize=10');
+  });
+
   it('offers a new position form and returns to the chooser without overlapping dialogs', async () => {
     const user = userEvent.setup();
     render(<PositionsPage />);

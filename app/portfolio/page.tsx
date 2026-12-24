@@ -61,13 +61,13 @@ export default function PortfolioPage() {
           : 'Holdings include a broker balance reconciliation. Recorded trades and realized results are preserved, but missing executions prevent complete lifetime profit, tax and target comparisons. Open USD profit uses the confirmed cost basis.'}</p></DashboardSurface>}
         <Tabs value={view} onValueChange={(value) => patchUrl({ view: value })} dir={isHebrew ? 'rtl' : 'ltr'}>
           <PerformanceTabsList locale={locale} />
-          <TabsContent value="history" className="mt-0 space-y-6">
+          <TabsContent value="history" className="mt-0 space-y-4">
             {loading ? <PerformanceSkeleton view="history" locale={locale} /> : !summary || positions.length === 0 ? <DashboardSurface><div className="space-y-2 py-14 text-center"><h2 className="text-lg font-semibold">{t.portfolio.emptyTitle}</h2><p className="text-sm text-slate-500">{t.portfolio.emptyDescription}</p></div></DashboardSurface> : <>
               <PerformanceSummary locale={locale} currency={currency} totals={totals} />
               <DashboardSurface><PerformanceChart data={portfolioTimeline} summary={summary} historyStatus={historyStatus} /></DashboardSurface>
-              <details className="summary-details rounded-xl border border-slate-200 bg-white">
+              <details className="summary-details glass-surface">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold"><span>{isHebrew ? 'פירוט מטבעות ואומדן מס' : 'Currency and estimated tax details'}</span><ChevronDown aria-hidden="true" className="summary-chevron h-4 w-4 text-slate-400" /></summary>
-                <dl className="grid grid-cols-2 gap-5 border-t border-slate-100 p-5 sm:grid-cols-3">
+                <dl className="grid grid-cols-1 gap-4 border-t border-slate-100 p-4 min-[380px]:grid-cols-2 sm:grid-cols-3 sm:p-5">
                   {[
                     { label: isHebrew ? 'אומדן מס מלא' : 'Complete tax estimate', value: <AnimatedNumber value={historyIncomplete ? null : currency === 'ILS' ? summary.totalTaxesPaidIls : summary.totalTaxesPaidUsd} locale={locale} currency={currency} /> },
                     { label: isHebrew ? 'רווח לאחר אומדן מס' : 'Profit after estimated tax', value: <AnimatedNumber value={currency === 'ILS' ? summary.totalNetPnLIls : summary.totalNetPnLUsd} locale={locale} currency={currency} signed /> },
@@ -77,7 +77,7 @@ export default function PortfolioPage() {
                   ].map((item) => <div key={item.label}><dt className="text-xs text-slate-500">{item.label}</dt><dd className="mt-1 text-sm font-semibold tabular-nums"><bdi>{item.value}</bdi></dd></div>)}
                 </dl>
               </details>
-              {openMetrics.length ? <details className="summary-details rounded-xl border border-slate-200 bg-white"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold"><span>{isHebrew ? 'הרכב התיק והשוואת ההחזקות' : 'Allocation and holdings comparison'}</span><ChevronDown aria-hidden="true" className="summary-chevron h-4 w-4 text-slate-400" /></summary><div className="border-t border-slate-100 p-4 sm:p-5"><PortfolioVisualizations metrics={openMetrics} summary={openSummary ?? summary} /></div></details> : null}
+              {openMetrics.length ? <details className="summary-details glass-surface"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold"><span>{isHebrew ? 'הרכב התיק והשוואת ההחזקות' : 'Allocation and holdings comparison'}</span><ChevronDown aria-hidden="true" className="summary-chevron h-4 w-4 text-slate-400" /></summary><div className="border-t border-slate-100 p-4 sm:p-5"><PortfolioVisualizations metrics={openMetrics} summary={openSummary ?? summary} /></div></details> : null}
             </>}
           </TabsContent>
           <TabsContent value="targets" className="mt-0"><TargetsPanel /></TabsContent>

@@ -37,13 +37,21 @@ export function PerformanceChart({ data, summary, compact = false, historyStatus
     { key: 'includeTaxes', enabled: includeTaxes, label: he ? 'אומדן מס' : 'Estimated tax', detail: he ? 'על רווחים שמומשו' : 'On realized profits' },
   ];
   return <section aria-label={he ? 'ביצועים מול היעד' : 'Performance vs. target'} className="space-y-4" dir={he ? 'rtl' : 'ltr'}>
-    <PerformanceChartHeading locale={locale} currency={currency} optionsOpen={optionsOpen} optionsId={`${id}-options`} onToggle={() => setOptionsOpen(open => !open)} />
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div role="group" aria-label={he ? 'טווח הגרף' : 'Chart range'} className="flex w-full rounded-xl bg-slate-100/80 p-1 sm:w-auto">
-        {PERFORMANCE_RANGES.map((item) => <button key={item} aria-pressed={range === item} onClick={() => patch({ chartRange: item })} className={`min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:flex-none ${range === item ? 'border-slate-200 bg-white text-slate-950 shadow-sm' : 'border-transparent text-slate-500 hover:bg-white/70 hover:text-slate-900'}`}>{rangeLabels?.[item] ?? (item === 'All' ? 'All' : item)}</button>)}
+    <PerformanceChartHeading
+      locale={locale} currency={currency} basis={basis} optionsOpen={optionsOpen}
+      optionsId={`${id}-options`} onToggle={() => setOptionsOpen(open => !open)}
+    >
+      <div role="group" aria-label={he ? 'טווח הגרף' : 'Chart range'} className="flex w-full rounded-xl bg-[var(--surface-muted)] p-1 md:w-auto">
+        {PERFORMANCE_RANGES.map((item) => (
+          <button
+            key={item} aria-pressed={range === item} onClick={() => patch({ chartRange: item })}
+            className={`min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-lg px-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:px-3 md:flex-none ${range === item ? 'bg-[var(--control-strong)] text-white shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+          >
+            {rangeLabels?.[item] ?? item}
+          </button>
+        ))}
       </div>
-      <p className="text-[11px] text-slate-500">{basis}</p>
-    </div>
+    </PerformanceChartHeading>
     <div id={`${id}-options`} hidden={!optionsOpen} className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-700"><SlidersHorizontal aria-hidden className="h-4 w-4 text-blue-600" />{he ? 'מה נכנס לחישוב?' : 'What goes into the calculation?'}</div>
@@ -62,11 +70,11 @@ export function PerformanceChart({ data, summary, compact = false, historyStatus
         <ComposedChart data={series} margin={{ top: 12, right: 8, left: -10, bottom: 0 }} accessibilityLayer>
           <defs>
             <linearGradient id={`${id}-line`} x1="0" y1="0" x2="1" y2="0">{colorStops.map((stop, index) => <stop key={index} offset={`${stop.offset}%`} stopColor={stop.color} />)}</linearGradient>
-            <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={fillColor} stopOpacity={0.12} /><stop offset="100%" stopColor={fillColor} stopOpacity={0.01} /></linearGradient>
+            <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={fillColor} stopOpacity={0.17} /><stop offset="100%" stopColor={fillColor} stopOpacity={0.01} /></linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="var(--border-subtle)" strokeDasharray="3 5" />
-          <XAxis dataKey="timestamp" type="number" domain={['dataMin', 'dataMax']} scale="time" axisLine={false} tickLine={false} minTickGap={52} tick={{ fontSize: 10, fill: 'var(--text-tertiary)' }} tickFormatter={(value: number) => new Date(value).toLocaleDateString(he ? 'he-IL' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} />
-          <YAxis axisLine={false} tickLine={false} width={68} tick={{ fontSize: 10, fill: 'var(--text-tertiary)' }} tickFormatter={(value: number) => new Intl.NumberFormat(he ? 'he-IL' : 'en-US', { notation: 'compact', style: 'currency', currency, maximumFractionDigits: 1 }).format(value)} />
+          <XAxis dataKey="timestamp" type="number" domain={['dataMin', 'dataMax']} scale="time" axisLine={false} tickLine={false} minTickGap={52} tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} tickFormatter={(value: number) => new Date(value).toLocaleDateString(he ? 'he-IL' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} />
+          <YAxis axisLine={false} tickLine={false} width={68} tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }} tickFormatter={(value: number) => new Intl.NumberFormat(he ? 'he-IL' : 'en-US', { notation: 'compact', style: 'currency', currency, maximumFractionDigits: 1 }).format(value)} />
           <ReferenceLine y={0} stroke="var(--border-subtle)" />
           <Tooltip cursor={{ stroke: 'var(--text-tertiary)', strokeWidth: 1, strokeDasharray: '3 3' }} filterNull={false} content={({ active, payload, label }) => {
             if (!active || !payload?.length) return null;
@@ -85,6 +93,6 @@ export function PerformanceChart({ data, summary, compact = false, historyStatus
     </div> : <div className={`${plotSize} flex items-center justify-center text-center text-sm text-slate-500`}>{historyStatus === 'unavailable'
       ? (he ? 'לא ניתן לטעון את היסטוריית הביצועים.' : 'Performance history could not be loaded.')
       : (he ? 'אין מספיק נתונים להצגת גרף בטווח שנבחר.' : 'Not enough data to chart this period.')}</div>}
-    <details className="group text-[11px] leading-relaxed text-slate-500"><summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 font-medium"><ChevronDown aria-hidden className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />{he ? 'איך מחושבים הנתונים?' : 'How are these values calculated?'}</summary><p className="mt-1 max-w-3xl">{he ? 'היסטוריה לפי נתוני סוף יום. ביום ללא מסחר משמש המחיר האחרון הזמין; היום מתעדכן בנתונים הזמינים כעת. העמלות הן הסכומים שהוזנו בעסקאות, והמס הוא אומדן על רווחים שמומשו, לא מס ששולם בפועל. היעד האישי אינו משתנה עם מתגי הניכויים. נתונים חסרים מוצגים כפער בגרף.' : 'History uses daily closing data. Non-trading days carry the last available price; today uses currently available data. Fees are the amounts recorded in transactions. Tax is an estimate on realized gains, not actual tax paid. Deduction controls do not change your personal target. Missing data appears as a gap.'}</p></details>
+    <details className="group text-xs leading-relaxed text-[var(--text-secondary)]"><summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 font-medium"><ChevronDown aria-hidden className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />{he ? 'איך מחושבים הנתונים?' : 'How are these values calculated?'}</summary><p className="mt-1 max-w-3xl">{he ? 'היסטוריה לפי נתוני סוף יום. ביום ללא מסחר משמש המחיר האחרון הזמין; היום מתעדכן בנתונים הזמינים כעת. העמלות הן הסכומים שהוזנו בעסקאות, והמס הוא אומדן על רווחים שמומשו, לא מס ששולם בפועל. היעד האישי אינו משתנה עם מתגי הניכויים. נתונים חסרים מוצגים כפער בגרף.' : 'History uses daily closing data. Non-trading days carry the last available price; today uses currently available data. Fees are the amounts recorded in transactions. Tax is an estimate on realized gains, not actual tax paid. Deduction controls do not change your personal target. Missing data appears as a gap.'}</p></details>
   </section>;
 }

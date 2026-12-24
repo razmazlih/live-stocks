@@ -38,14 +38,15 @@ export function PerformanceSkeleton({ view, locale = 'he' }: { view: Performance
   </div>;
 
   return (
-    <div data-page-loading role="status" aria-label={locale === 'he' ? 'טוען נתוני ביצועים' : 'Loading performance data'} className="space-y-6">
+    <div data-page-loading role="status" aria-label={locale === 'he' ? 'טוען נתוני ביצועים' : 'Loading performance data'} className={view === 'history' ? 'space-y-4' : 'space-y-6'}>
       {view === 'history' ? <PerformanceSummary locale={locale} /> : <RealizedSummary locale={locale} />}
       <DashboardSurface>
         {view === 'history' ? (
           <>
-            <PerformanceChartHeading locale={locale} />
-            <div className="my-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <Skeleton className="h-[52px] w-full rounded-xl sm:w-64" /><Skeleton className="h-[1lh] w-28 text-[11px]" />
+            <div className="mb-4">
+              <PerformanceChartHeading locale={locale}>
+                <Skeleton className="h-[52px] w-full rounded-xl md:w-64" />
+              </PerformanceChartHeading>
             </div>
             <PerformanceChartLegend locale={locale} />
             <Skeleton className="mt-4 h-[280px] w-full rounded-xl sm:h-[360px]" />

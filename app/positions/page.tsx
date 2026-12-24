@@ -33,15 +33,13 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { createDefaultTransactionForm, MarketPriceSuggestion, TransactionComposer, type TransactionFormData } from '@/components/portfolio/transaction-composer';
-import { Badge } from "@/components/ui/badge";
-import { BankBadge } from "@/components/branding/bank-badge";
+import { ActivityAsset, RecentTransactions } from "@/components/positions/activity-item";
+import { StockLogo } from "@/components/ui/stock-logo";
 import {
   Card,
   CardContent,
   CardHeader,
 } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { StockAvatarImage } from "@/components/ui/stock-avatar-image";
 import { Switch } from "@/components/ui/switch";
 import { PositionAssetPicker } from "@/components/portfolio/position-asset-picker";
 import {
@@ -62,7 +60,7 @@ import {
 import { createCommonQuickActions } from "@/components/dashboard/common-quick-actions";
 import type { DashboardQuickAction } from "@/components/dashboard/quick-actions";
 import { DashboardRouteShell } from "@/components/dashboard/dashboard-route-shell";
-import { PositionsHeader, PositionsSkeleton, positionsSectionClass } from "@/components/portfolio/positions-route-skeleton";
+import { PositionsHeader, PositionsSkeleton, activityFilterGrid } from "@/components/portfolio/positions-route-skeleton";
 import { DashboardContainer, DashboardMain } from "@/components/dashboard/page-primitives";
 import {
   Plus,
@@ -77,7 +75,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { useUrlState } from "@/hooks/use-url-state";
 import { useReturnContext } from "@/hooks/use-return-context";
 import { portfolioToday } from '@/lib/demo/review';
@@ -110,25 +107,12 @@ interface PositionListItem {
   recentLots: PositionLot[];
   lastActivityDate: string;
   lastActivityTimestamp: number;
-  fallbackInitials: string;
 }
 
 function getTimestampFromIsoDate(value: string): number {
   const timestamp = new Date(value).getTime();
   return Number.isNaN(timestamp) ? 0 : timestamp;
 }
-
-function buildFallbackInitials(display: string, symbol: string): string {
-  return (
-    (display || symbol || "?")
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("")
-      .slice(0, 2) || "?"
-  );
-}
-
 
 function parseActivityState(params: URLSearchParams) {
   const symbol = params.get('symbol')?.trim().toUpperCase() ?? '';
@@ -245,7 +229,6 @@ export default function PositionsPage() {
           recentLots,
           lastActivityDate: lastLotDate,
           lastActivityTimestamp: getTimestampFromIsoDate(lastLotDate),
-          fallbackInitials: buildFallbackInitials(position.display, position.symbol),
         };
       }),
     [positions],
@@ -700,17 +683,14 @@ export default function PositionsPage() {
                     onClick={() => { entryTransitionRef.current = true; setChooserOpen(false); openTransactionDialog(position); setEntryFromChooser(true); }}
                     className="group flex w-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 text-start shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:gap-4"
                   >
-                    <Avatar className="h-12 w-12 shrink-0 rounded-xl border border-slate-100 bg-white shadow-sm">
-                      <StockAvatarImage symbol={position.symbol} display={position.display} imageUrl={position.imageUrl} plain className="p-2" />
-                      <AvatarFallback className="rounded-xl bg-blue-50 text-sm font-semibold text-blue-700">{position.symbol.slice(0, 2)}</AvatarFallback>
-                    </Avatar>
+                    <StockLogo symbol={position.symbol} display={position.display} imageUrl={position.imageUrl} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-bold tracking-tight text-slate-950"><bdi>{position.symbol}</bdi></span>
                       <span className="mt-1 block truncate text-xs leading-5 text-slate-500"><bdi>{position.display}</bdi></span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1.5">
                       <span className="flex items-baseline gap-1 text-sm font-semibold tabular-nums text-slate-800"><bdi><AnimatedNumber value={position.quantity} locale={locale} kind="decimal" identity={position.symbol} /></bdi><span className="text-[11px] font-normal text-slate-500">{locale === 'he' ? 'מניות' : 'shares'}</span></span>
-                      <span dir="ltr" className={cn("rounded-md px-2 py-0.5 text-[10px] font-semibold tracking-wide", 'bg-slate-100 text-slate-600')}>{sourceName(position.location, locale)}</span>
+                      <bdi className="max-w-28 break-words rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{sourceName(position.location, locale)}</bdi>
                     </span>
                     <ChevronLeft aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-300 transition-colors group-hover:text-blue-600 ltr:rotate-180" />
                   </button>
@@ -1056,7 +1036,7 @@ export default function PositionsPage() {
         </Dialog>
 
         <DashboardMain>
-          <section className={positionsSectionClass}>
+          <section>
             <div className="relative z-10">
               {loadError ? (
                 <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -1084,27 +1064,35 @@ export default function PositionsPage() {
                 </Card>
               ) : (
                 <div className="space-y-4">
-                  <Card className="border border-slate-200/70 bg-white/90 shadow-sm">
-                    <CardContent className="space-y-4 p-4 sm:p-5">
-                      <div className="grid gap-3 lg:grid-cols-12">
-                        <div className="relative lg:col-span-5">
-                          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Card>
+                    <CardContent className="p-3 sm:p-4">
+                      <div className={activityFilterGrid}>
+                        <div className="relative col-span-2 min-w-0 md:col-span-1">
+                          <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                           <Input
+                            type="search"
+                            aria-label={t.positions.searchPlaceholder}
                             value={searchTerm}
                             onChange={(event) => setSearchTerm(event.target.value)}
                             placeholder={t.positions.searchPlaceholder}
-                            className="pl-9"
+                            className="rounded-xl ps-9"
                           />
                         </div>
-                        <div className="lg:col-span-3">
+                        <div className="min-w-0">
                           <Select
+                            dir={isRtl ? "rtl" : "ltr"}
                             value={locationFilter}
                             onValueChange={(value) =>
                               setLocationFilter(value as PositionLocationFilter)
                             }
                           >
-                            <SelectTrigger>
-                              <SelectValue placeholder={t.positions.filterByBank} />
+                            <SelectTrigger aria-label={t.positions.filterByBank} className="gap-1 rounded-xl px-2 text-start text-xs sm:px-3 sm:text-sm [&>span]:truncate [&>svg]:shrink-0">
+                              <SelectValue placeholder={t.positions.filterByBank}>
+                                {locationFilter === 'all' ? <>
+                                  <span className="sm:hidden">{isRtl ? 'כל המקורות' : 'All sources'}</span>
+                                  <span className="hidden sm:inline">{t.positions.filterAllBanks}</span>
+                                </> : undefined}
+                              </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="all">
@@ -1114,14 +1102,15 @@ export default function PositionsPage() {
                             </SelectContent>
                           </Select>
                         </div>
-                        <div className="lg:col-span-3">
+                        <div className="min-w-0">
                           <Select
+                            dir={isRtl ? "rtl" : "ltr"}
                             value={sortOption}
                             onValueChange={(value) =>
                               setSortOption(value as PositionSortOption)
                             }
                           >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label={t.positions.sortBy} className="gap-1 rounded-xl px-2 text-start text-xs sm:px-3 sm:text-sm [&>span]:truncate [&>svg]:shrink-0">
                               <SelectValue placeholder={t.positions.sortBy} />
                             </SelectTrigger>
                             <SelectContent>
@@ -1143,55 +1132,18 @@ export default function PositionsPage() {
                             </SelectContent>
                           </Select>
                         </div>
-                        <div className="lg:col-span-1">
-                          <Select
-                            value={String(pageSize)}
-                            onValueChange={(value) =>
-                              setPageSize(Number.parseInt(value, 10))
-                            }
+                      </div>
+                      {hasActiveFilters && (
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--text-secondary)]">
+                          <span role="status">{t.positions.filteredResultCount(filteredPositionItems.length, positions.length)}</span>
+                          <Button type="button" variant="ghost" size="sm"
+                            className="text-[var(--accent-text)]"
+                            onClick={() => patchUrl({ q: null, account: null, page: null })}
                           >
-                            <SelectTrigger>
-                              <SelectValue placeholder={t.positions.pageSizeLabel} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="10">10</SelectItem>
-                              <SelectItem value="20">20</SelectItem>
-                              <SelectItem value="50">50</SelectItem>
-                            </SelectContent>
-                          </Select>
+                            {t.positions.clearFilters}
+                          </Button>
                         </div>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                        <span>
-                          {t.positions.filteredResultCount(
-                            filteredPositionItems.length,
-                            positions.length,
-                          )}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span>
-                            {t.positions.rangeSummary(
-                              displayFrom,
-                              displayTo,
-                              filteredPositionItems.length,
-                            )}
-                          </span>
-                          {hasActiveFilters && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2 text-xs"
-                              onClick={() => {
-                                setSearchTerm("");
-                                setLocationFilter("all");
-                              }}
-                            >
-                              {t.positions.clearFilters}
-                            </Button>
-                          )}
-                        </div>
-                      </div>
+                      )}
                     </CardContent>
                   </Card>
 
@@ -1205,21 +1157,21 @@ export default function PositionsPage() {
                     </Card>
                   ) : (
                     <>
-                      <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm lg:block">
-                        <Table className="min-w-[860px]">
-                          <TableHeader className="bg-slate-50/90">
-                            <TableRow className="hover:bg-slate-50/90">
-                              <TableHead>{t.positions.columnAsset}</TableHead>
-                              <TableHead className="text-right">
+                      <Card className="hidden overflow-hidden xl:block">
+                        <Table className="min-w-[860px] text-start tabular-nums">
+                          <TableHeader className="bg-[var(--surface-muted)] text-[13px]">
+                            <TableRow className="border-[var(--border-subtle)] hover:bg-transparent">
+                              <TableHead scope="col" className="h-11 ps-5 text-start font-semibold text-[var(--text-secondary)]">{t.positions.columnAsset}</TableHead>
+                              <TableHead scope="col" className="h-11 text-start font-semibold text-[var(--text-secondary)]">
                                 {t.positions.quantity}
                               </TableHead>
-                              <TableHead className="text-right">
+                              <TableHead scope="col" className="h-11 text-start font-semibold text-[var(--text-secondary)]">
                                 {t.positions.entryPrice}
                               </TableHead>
-                              <TableHead>{t.positions.entryDate}</TableHead>
-                              <TableHead>{t.positions.lastActivity}</TableHead>
-                              <TableHead>{t.positions.transactionsTitle}</TableHead>
-                              <TableHead className="text-right">
+                              <TableHead scope="col" className="h-11 text-start font-semibold text-[var(--text-secondary)]">{t.positions.entryDate}</TableHead>
+                              <TableHead scope="col" className="h-11 text-start font-semibold text-[var(--text-secondary)]">{t.positions.lastActivity}</TableHead>
+                              <TableHead scope="col" className="h-11 text-start font-semibold text-[var(--text-secondary)]">{t.positions.transactionsTitle}</TableHead>
+                              <TableHead scope="col" className="h-11 pe-5 text-center font-semibold text-[var(--text-secondary)]">
                                 {t.positions.columnActions}
                               </TableHead>
                             </TableRow>
@@ -1231,82 +1183,28 @@ export default function PositionsPage() {
                               return (
                                 <TableRow
                                   key={position.id ?? `${position.symbol}-${position.entryDate}`}
-                                  className="hover:bg-slate-50/60"
+                                  className="border-[var(--border-subtle)] hover:bg-[var(--surface-muted)]"
                                 >
-                                  <TableCell>
-                                    <div className="flex items-center gap-3">
-                                      <Avatar className="h-10 w-10 border border-slate-200 bg-slate-50">
-                                        <StockAvatarImage
-                                          symbol={position.symbol}
-                                          display={`${position.display} logo`}
-                                          imageUrl={position.imageUrl}
-                                        />
-                                        <AvatarFallback className="text-xs font-medium text-slate-600">
-                                          {item.fallbackInitials}
-                                        </AvatarFallback>
-                                      </Avatar>
-                                      <div className="min-w-0">
-                                        <p className="truncate text-sm font-semibold text-slate-900">
-                                          {position.display}
-                                        </p>
-                                        <div className="mt-1 flex items-center gap-2">
-                                          <Badge className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
-                                            {position.symbol}
-                                          </Badge>
-                                          <BankBadge
-                                            bank={position.location}
-                                            locale={locale}
-                                            size="sm"
-                                          />
-                                        </div>
-                                      </div>
-                                    </div>
+                                  <TableCell className="max-w-[18rem] py-4 ps-5">
+                                    <ActivityAsset position={position} locale={locale} />
                                   </TableCell>
-                                  <TableCell className="text-right font-medium text-slate-700">
+                                  <TableCell className="text-start text-[15px] font-semibold">
                                     <AnimatedNumber value={position.quantity} locale={locale} kind="decimal" identity={position.symbol} />
                                   </TableCell>
-                                  <TableCell className="text-right font-medium text-slate-700">
+                                  <TableCell className="text-start text-[15px] font-semibold">
                                     <AnimatedNumber value={position.entryPrice} locale={locale} identity={position.symbol} />
                                   </TableCell>
-                                  <TableCell className="text-slate-600">
+                                  <TableCell className="text-start text-[var(--text-secondary)]">
                                     {formatDate(position.entryDate, locale)}
                                   </TableCell>
-                                  <TableCell className="text-slate-600">
+                                  <TableCell className="text-start text-[var(--text-secondary)]">
                                     {formatDate(item.lastActivityDate, locale)}
                                   </TableCell>
                                   <TableCell>
-                                    {sortedLots.length > 0 ? (
-                                      <div className="space-y-1">
-                                        <p className="text-xs text-slate-500">
-                                          {t.positions.transactionCount(sortedLots.length)}
-                                        </p>
-                                        <div className="flex flex-wrap gap-1">
-                                          {recentLots.map((lot) => (
-                                            <span
-                                              key={`${lot.id}-${lot.executedAt}`}
-                                              className={cn(
-                                                "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                                                lot.type === "RECONCILE" ? "bg-blue-50 text-blue-700" : lot.type === "BUY"
-                                                  ? "bg-emerald-50 text-emerald-700"
-                                                  : "bg-rose-50 text-rose-700",
-                                              )}
-                                            >
-                                              {lot.type === "RECONCILE" ? (locale === "he" ? "התאמת יתרה" : "Balance reconciliation") : lot.type === "BUY"
-                                                ? t.positions.buy
-                                                : t.positions.sell}{" "}
-                                              · {formatDate(lot.executedAt, locale)}
-                                            </span>
-                                          ))}
-                                        </div>
-                                      </div>
-                                    ) : (
-                                      <span className="text-xs text-slate-400">
-                                        {t.positions.noTransactions}
-                                      </span>
-                                    )}
+                                    <RecentTransactions count={sortedLots.length} lots={recentLots} locale={locale} />
                                   </TableCell>
-                                  <TableCell>
-                                    <div className="flex items-center justify-end gap-1">
+                                  <TableCell className="w-px pe-5">
+                                    <div className="flex items-center justify-center gap-1">
                                       <Button asChild variant="ghost" size="icon" className="shrink-0 rounded-full text-slate-500 hover:text-slate-800">
                                         <Link href={buildStockHref(position.symbol, sourceUrl || "/positions")}
                                           id={`position-link-${position.id ?? position.symbol}`}
@@ -1320,7 +1218,7 @@ export default function PositionsPage() {
                                         size="icon"
                                         onClick={() => openTransactionDialog(position)}
                                         aria-label={t.positions.addTransaction}
-                                        className="h-8 w-8 rounded-full text-slate-500 hover:text-slate-800"
+                                        className="rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] hover:bg-blue-100"
                                       >
                                         <ArrowRightLeft className="h-4 w-4" />
                                       </Button>
@@ -1361,46 +1259,20 @@ export default function PositionsPage() {
                             })}
                           </TableBody>
                         </Table>
-                      </div>
+                      </Card>
 
-                      <div className="min-w-0 space-y-3 overflow-hidden lg:hidden">
+                      <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:hidden">
                         {paginatedPositionItems.map((item) => {
                           const { position, sortedLots, recentLots } = item;
 
                           return (
                             <Card
                               key={position.id ?? `${position.symbol}-${position.entryDate}`}
-                              className="min-w-0 max-w-full overflow-hidden border border-slate-200/70 bg-white/95 shadow-sm"
+                              className="min-w-0"
                             >
-                              <CardHeader className="min-w-0 space-y-3 pb-3">
+                              <CardHeader className="min-w-0 space-y-4 p-4 pb-3">
                                 <div className="flex min-w-0 items-start justify-between gap-3">
-                                  <div className="flex min-w-0 items-center gap-3">
-                                    <Avatar className="h-11 w-11 border border-slate-200 bg-slate-50">
-                                      <StockAvatarImage
-                                        symbol={position.symbol}
-                                        display={`${position.display} logo`}
-                                        imageUrl={position.imageUrl}
-                                      />
-                                      <AvatarFallback className="text-xs font-medium text-slate-600">
-                                        {item.fallbackInitials}
-                                      </AvatarFallback>
-                                    </Avatar>
-                                    <div className="min-w-0">
-                                      <p className="truncate text-sm font-semibold text-slate-900">
-                                        {position.display}
-                                      </p>
-                                      <div className="mt-1 flex items-center gap-2">
-                                        <Badge className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
-                                          {position.symbol}
-                                        </Badge>
-                                        <BankBadge
-                                          bank={position.location}
-                                          locale={locale}
-                                          size="sm"
-                                        />
-                                      </div>
-                                    </div>
-                                  </div>
+                                  <ActivityAsset position={position} locale={locale} />
                                   <Button asChild variant="ghost" size="icon" className="rounded-full text-slate-500 hover:text-slate-800">
                                     <Link href={buildStockHref(position.symbol, sourceUrl || "/positions")}
                                       id={`position-mobile-link-${position.id ?? position.symbol}`}
@@ -1410,75 +1282,28 @@ export default function PositionsPage() {
                                     </Link>
                                   </Button>
                                 </div>
-                                <div className="grid min-w-0 grid-cols-2 gap-2 text-xs text-slate-600">
-                                  <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2">
-                                    <p className="text-[11px] text-slate-500">
-                                      {t.positions.quantity}
-                                    </p>
-                                    <p className="mt-0.5 break-words font-semibold text-slate-800">
-                                      <AnimatedNumber value={position.quantity} locale={locale} kind="decimal" identity={position.symbol} />
-                                    </p>
-                                  </div>
-                                  <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2">
-                                    <p className="text-[11px] text-slate-500">
-                                      {t.positions.entryPrice}
-                                    </p>
-                                    <p className="mt-0.5 break-words font-semibold text-slate-800">
-                                      <AnimatedNumber value={position.entryPrice} locale={locale} identity={position.symbol} />
-                                    </p>
-                                  </div>
-                                  <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2">
-                                    <p className="text-[11px] text-slate-500">
-                                      {t.positions.entryDate}
-                                    </p>
-                                    <p className="mt-0.5 break-words font-semibold text-slate-800">
-                                      {formatDate(position.entryDate, locale)}
-                                    </p>
-                                  </div>
-                                  <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-2">
-                                    <p className="text-[11px] text-slate-500">
-                                      {t.positions.lastActivity}
-                                    </p>
-                                    <p className="mt-0.5 break-words font-semibold text-slate-800">
-                                      {formatDate(item.lastActivityDate, locale)}
-                                    </p>
-                                  </div>
-                                </div>
-                              </CardHeader>
-                              <CardContent className="space-y-3 pt-0">
-                                <div>
-                                  <p className="text-xs text-slate-500">
-                                    {sortedLots.length > 0
-                                      ? t.positions.transactionCount(sortedLots.length)
-                                      : t.positions.noTransactions}
-                                  </p>
-                                  {recentLots.length > 0 && (
-                                    <div className="mt-2 flex flex-wrap gap-1">
-                                      {recentLots.map((lot) => (
-                                        <span
-                                          key={`${lot.id}-${lot.executedAt}`}
-                                          className={cn(
-                                            "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                                            lot.type === "RECONCILE" ? "bg-blue-50 text-blue-700" : lot.type === "BUY"
-                                              ? "bg-emerald-50 text-emerald-700"
-                                              : "bg-rose-50 text-rose-700",
-                                          )}
-                                        >
-                                          {lot.type === "RECONCILE" ? (locale === "he" ? "התאמת יתרה" : "Balance reconciliation") : lot.type === "BUY"
-                                            ? t.positions.buy
-                                            : t.positions.sell}{" "}
-                                          · {formatDate(lot.executedAt, locale)}
-                                        </span>
-                                      ))}
+                                <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2.5 rounded-xl bg-[var(--surface-muted)] px-3 py-2.5 text-sm tabular-nums">
+                                  {[
+                                    { label: t.positions.quantity, value: <AnimatedNumber value={position.quantity} locale={locale} kind="decimal" identity={position.symbol} /> },
+                                    { label: t.positions.entryPrice, value: <AnimatedNumber value={position.entryPrice} locale={locale} identity={position.symbol} /> },
+                                    { label: t.positions.entryDate, value: formatDate(position.entryDate, locale) },
+                                    { label: t.positions.lastActivity, value: formatDate(item.lastActivityDate, locale) },
+                                  ].map(({ label, value }) => (
+                                    <div key={label} className="min-w-0">
+                                      <dt className="text-xs text-[var(--text-secondary)]">{label}</dt>
+                                      <dd className="mt-0.5 break-words font-semibold">{value}</dd>
                                     </div>
-                                  )}
-                                </div>
-                                <div className="grid min-w-0 grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                                  ))}
+                                </dl>
+                              </CardHeader>
+                              <CardContent className="space-y-3 p-4 pt-0">
+                                <RecentTransactions count={sortedLots.length} lots={recentLots} locale={locale} />
+                                <div className="grid min-w-0 grid-cols-2 gap-2 border-t border-[var(--border-subtle)] pt-3 min-[380px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
                                   <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={() => openTransactionDialog(position)}
-                                    className="!h-auto !min-h-9 w-full min-w-0 !whitespace-normal px-2 py-2 text-xs leading-tight"
+                                    className="h-auto border-transparent bg-[var(--accent-soft)] text-[var(--accent-text)] w-full min-w-0 whitespace-normal rounded-xl px-1 py-2 text-[13px] leading-tight"
                                   >
                                     {t.positions.addTransaction}
                                   </Button>
@@ -1486,11 +1311,11 @@ export default function PositionsPage() {
                                     variant="outline"
                                     size="sm"
                                     onClick={() => openHistoryDialog(position)}
-                                    className="!h-auto !min-h-9 w-full min-w-0 !whitespace-normal px-2 py-2 text-xs leading-tight"
+                                    className="h-auto w-full min-w-0 whitespace-normal rounded-xl px-1 py-2 text-[13px] leading-tight"
                                   >
                                     {t.positions.manageHistory}
                                   </Button>
-                                  <div className="flex items-center justify-end gap-1 min-[360px]:col-span-2 sm:col-span-1">
+                                  <div className="col-span-2 flex items-center justify-end min-[380px]:col-span-1">
                                     <Button
                                       variant="ghost"
                                       size="icon"
@@ -1520,11 +1345,27 @@ export default function PositionsPage() {
                         })}
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/70 bg-white/80 px-3 py-2 text-xs text-slate-500">
-                        <span>
-                          {t.positions.pageIndicator(currentPage, totalPages)}
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--text-secondary)]">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span>{t.positions.pageSizeLabel}</span>
+                          <Select
+                            dir={isRtl ? "rtl" : "ltr"}
+                            value={String(pageSize)}
+                            onValueChange={(value) => setPageSize(Number.parseInt(value, 10))}
+                          >
+                            <SelectTrigger aria-label={t.positions.pageSizeLabel} className="w-[4.5rem] rounded-xl">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="10">10</SelectItem>
+                              <SelectItem value="20">20</SelectItem>
+                              <SelectItem value="50">50</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <span>{t.positions.rangeSummary(displayFrom, displayTo, filteredPositionItems.length)}</span>
+                        </div>
                         <div className="flex items-center gap-1">
+                          <span>{t.positions.pageIndicator(currentPage, totalPages)}</span>
                           <Button
                             type="button"
                             variant="ghost"
@@ -1536,7 +1377,7 @@ export default function PositionsPage() {
                             }
                             aria-label={t.positions.previousPage}
                           >
-                            <ChevronLeft className="h-4 w-4" />
+                            <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
                           </Button>
                           <Button
                             type="button"
@@ -1551,7 +1392,7 @@ export default function PositionsPage() {
                             }
                             aria-label={t.positions.nextPage}
                           >
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                           </Button>
                         </div>
                       </div>
