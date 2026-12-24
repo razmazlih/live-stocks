@@ -17,7 +17,7 @@ export function SettingsHeader({ locale, settings, pending = true, failed, marke
   const he = locale === 'he';
   const tokenLabel = tokenConfigured ? (he ? 'מפתח Finnhub פעיל' : 'Finnhub token connected') : (he ? 'אין מפתח Finnhub' : 'Finnhub token missing');
 
-  return <PageHeader title={t.settings.title} subtitle={t.app.subtitle} icon={SettingsIcon}
+  return <PageHeader title={t.settings.title} subtitle={he ? 'ניהול החשבון, מראה האתר והעדפות התיק.' : 'Manage your account, appearance and portfolio preferences.'} icon={SettingsIcon}
     metaBadges={[
       { key: 'currency', icon: CircleDollarSign, loading: pending, label: failed ? '—' : `${t.settings.currency}: ${settings?.currency ?? 'USD'}` },
       { key: 'refresh', icon: RefreshCw, loading: pending, label: failed ? '—' : `${t.settings.refreshInterval}: ${settings?.refreshInterval ?? 60} ${he ? 'דקות' : 'minutes'}` },

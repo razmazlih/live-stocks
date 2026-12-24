@@ -4,7 +4,8 @@ import { AccountMergeRecoveryNotice } from './account-merge-recovery-notice';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ChartNoAxesCombined, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { Globe2, ShieldCheck } from 'lucide-react';
+import { Wordmark } from '@/components/branding/wordmark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -136,17 +137,26 @@ export function AuthScreen({ configured, demoEnabled = false, reviewEnabled = fa
         : formError === 'sign-in' ? (he ? 'לא ניתן להתחבר עם הפרטים האלה. יש לבדוק את הדוא״ל והסיסמה ולוודא שהכתובת אומתה.' : 'Unable to sign in with these details. Check your email and password and ensure your email is verified.')
           : (he ? 'לא ניתן להשלים את הבקשה כרגע. יש לנסות שוב.' : 'Unable to complete the request right now. Please try again.');
 
-  return <main lang={locale} dir={he ? 'rtl' : 'ltr'} className="flex min-h-screen items-center justify-center bg-[var(--color-page-bg)] p-5 text-foreground">
-    <section className="w-full max-w-md space-y-6 rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-xl sm:p-7">
-      <div className="flex items-center justify-between"><span className="text-xl font-bold tracking-tight">LiveStocks</span><Button variant="ghost" size="sm" disabled={busy} onClick={() => setLocale(he ? 'en' : 'he')}>{he ? 'English' : 'עברית'}</Button></div>
-      <div className="space-y-3"><div className="inline-flex rounded-2xl bg-[var(--accent-soft)] p-3 text-[var(--accent-text)]">{reviewEnabled ? <ChartNoAxesCombined aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}</div><h1 className="text-2xl font-semibold">{title}</h1><p className="text-sm leading-6 text-muted-foreground">{description}</p></div>
+  return <main lang={locale} dir={he ? 'rtl' : 'ltr'} className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-page-bg)] px-4 py-8 text-[var(--text-primary)]">
+    <section className="w-full max-w-md overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] shadow-[0_18px_64px_-26px_rgba(11,30,70,.32)]">
+      <div className="flex items-center justify-between bg-[var(--navigation-base)] px-5 py-4 text-white sm:px-7 sm:py-5">
+        <Wordmark />
+        <Button variant="ghost" size="sm" className="border border-white/20 px-2 hover:bg-white/10 hover:text-white" disabled={busy} onClick={() => setLocale(he ? 'en' : 'he')}>
+          <Globe2 aria-hidden="true" />{he ? 'English' : 'עברית'}
+        </Button>
+      </div>
+      <div className="space-y-5 px-5 pt-5 pb-2 sm:px-7 sm:pt-7 sm:pb-3">
+      <div className="space-y-2">
+        <h1 className="text-balance text-2xl font-bold leading-tight tracking-tight sm:text-[1.7rem]">{title}</h1>
+        <p className="text-sm leading-6 text-[var(--text-secondary)]">{description}</p>
+      </div>
       {reviewEnabled ? <Button asChild className="w-full"><Link href={safeReturnTo}>{he ? 'פתיחת תיק ההדגמה' : 'Open sample portfolio'}</Link></Button> : <>
       {mode === 'sign-in' && <AccountMergeRecoveryNotice locale={locale} />}
       {(error || callbackFailed) && <p role="alert" className="text-sm leading-6 text-[var(--color-red-600)]">{!passwordEnabled ? (he ? 'לא הצלחנו להשלים את ההתחברות עם Google. אפשר לנסות שוב.' : 'We could not complete Google sign-in. Please try again.') : he ? 'לא הצלחנו להשלים את ההתחברות. אפשר לנסות שוב או לבקש קישור אימות חדש. אם כבר יש לך חשבון, יש להיכנס בשיטה שבה השתמשת בעבר ולהוסיף שיטת כניסה נוספת בהגדרות.' : 'We could not complete sign-in. Try again or request a new verification link. If you already have an account, sign in with your previous method and add another sign-in method in settings.'}</p>}
       {passwordEnabled && verificationRequired && <p role="alert" className="rounded-xl bg-[var(--warning-soft)] p-4 text-sm leading-6 text-[var(--warning-text)]">{he ? 'לפני פתיחת התיק יש לאמת את כתובת הדוא״ל דרך ההודעה שנשלחה אליך.' : 'Verify your email using the message sent to you before opening your portfolio.'}</p>}
       {passwordEnabled && verificationReturned && !success && <p role="status" className="text-sm leading-6 text-muted-foreground">{he ? 'לאחר אימות כתובת הדוא״ל אפשר להתחבר לחשבון.' : 'Once your email is verified, you can sign in to your account.'}</p>}
       {formError && <p role="alert" className="text-sm leading-6 text-[var(--color-red-600)]">{errorText}</p>}
-      {mode === 'sign-in' && demoEnabled && <div className="space-y-2"><Button type="button" variant="outline" className="w-full" disabled={busy} onClick={async () => { setBusy(true); try { const response = await fetch('/api/local-demo', { method: 'POST', credentials: 'same-origin' }); if (!response.ok) throw new Error('Demo unavailable'); clearBrowserAccount('session'); window.location.assign('/'); } catch { setFormError('request'); setBusy(false); } }}>{he ? 'כניסה לחשבון דמו' : 'Explore demo account'}</Button><p className="text-xs leading-5 text-muted-foreground">{he ? 'נתוני הדגמה בלבד, ללא חיבור לתיק האישי. הדמו זמין בהרצה מקומית.' : 'Sample data only, separate from your personal portfolio. Available locally.'}</p></div>}
+      {mode === 'sign-in' && demoEnabled && <div className="space-y-2"><Button type="button" variant={passwordEnabled || googleEnabled ? "outline" : "default"} className="w-full" disabled={busy} onClick={async () => { setBusy(true); try { const response = await fetch('/api/local-demo', { method: 'POST', credentials: 'same-origin' }); if (!response.ok) throw new Error('Demo unavailable'); clearBrowserAccount('session'); window.location.assign('/'); } catch { setFormError('request'); setBusy(false); } }}>{he ? 'כניסה לחשבון דמו' : 'Explore demo account'}</Button><p className="text-xs leading-5 text-muted-foreground">{he ? 'נתוני הדגמה בלבד, ללא חיבור לתיק האישי. הדמו זמין בהרצה מקומית.' : 'Sample data only, separate from your personal portfolio. Available locally.'}</p></div>}
       {!configured && <p role="status" className="rounded-xl bg-[var(--warning-soft)] p-4 text-sm leading-6 text-[var(--warning-text)]">{he ? 'ההתחברות עדיין אינה מוגדרת בסביבה זו. אפשר לחזור לאחר השלמת ההגדרה.' : 'Sign-in is not configured in this environment yet. Please return after setup is complete.'}</p>}
       {configured && !passwordEnabled && !googleEnabled && <p role="status" className="text-sm leading-6 text-muted-foreground">{he ? 'כניסה עם Google אינה זמינה כרגע. אפשר לנסות שוב מאוחר יותר.' : 'Google sign-in is currently unavailable. Please try again later.'}</p>}
       {configured && needsDelivery && !emailDeliveryConfigured && <p role="status" className="rounded-xl bg-[var(--warning-soft)] p-4 text-sm leading-6 text-[var(--warning-text)]">{he ? 'שליחת דוא״ל עדיין אינה זמינה. הרשמה ואימות באמצעות דוא״ל יתאפשרו לאחר הפעלתה.' : 'Email delivery is not available yet. Email registration and verification will be available once it is enabled.'}</p>}
@@ -162,7 +172,7 @@ export function AuthScreen({ configured, demoEnabled = false, reviewEnabled = fa
           {(mode === 'sign-up' || mode === 'reset-password') && <div className="space-y-2"><Label htmlFor="auth-password-confirm">{he ? 'אישור הסיסמה' : 'Confirm password'}</Label><Input id="auth-password-confirm" name="passwordConfirmation" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={busy || !configured} aria-invalid={formError === 'password-mismatch'} dir="ltr" /></div>}
           <Button type="submit" disabled={!canSubmit} className="w-full">{busy ? (he ? 'רגע…' : 'Please wait…') : mode === 'sign-in' ? (he ? 'התחברות' : 'Sign in') : mode === 'sign-up' ? (he ? 'יצירת חשבון' : 'Create account') : mode === 'reset-password' ? (he ? 'עדכון הסיסמה' : 'Update password') : (he ? 'שליחת קישור' : 'Send link')}</Button>
         </form>)}
-        {(mode === 'sign-in' || mode === 'sign-up') && configured && googleEnabled && <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={() => { void googleSignIn(); }}>{he ? 'המשך עם Google' : 'Continue with Google'}</Button>}
+        {(mode === 'sign-in' || mode === 'sign-up') && configured && googleEnabled && <Button type="button" variant={passwordEnabled ? "outline" : "default"} className="w-full" disabled={busy} onClick={() => { void googleSignIn(); }}>{he ? 'המשך עם Google' : 'Continue with Google'}</Button>}
         {passwordEnabled && <div className="flex flex-wrap justify-center gap-x-5 gap-y-3 text-sm underline underline-offset-4">
           {mode === 'sign-in' ? <><Link href={path('sign-up')}>{he ? 'יצירת חשבון' : 'Create account'}</Link><Link href={path('forgot-password')}>{he ? 'שכחת את הסיסמה?' : 'Forgot password?'}</Link><Link href={path('verify-email')}>{he ? 'שליחת קישור אימות' : 'Resend verification'}</Link></> : <Link href={path('sign-in')}>{he ? 'חזרה להתחברות' : 'Back to sign-in'}</Link>}
           {formError === 'reset-link' && <Link href={path('forgot-password')}>{he ? 'בקשת קישור איפוס חדש' : 'Request a new reset link'}</Link>}
@@ -170,7 +180,8 @@ export function AuthScreen({ configured, demoEnabled = false, reviewEnabled = fa
       </>}
       <p className="flex items-center gap-2 text-xs leading-5 text-muted-foreground"><ShieldCheck className="h-4 w-4 shrink-0" />{he ? 'חשבון אישי לניהול התיק והחיבורים שלך.' : 'A personal account for your portfolio and connections.'}</p>
       </>}
-      <nav aria-label={he ? 'מידע על השירות' : 'Service information'} className="flex flex-wrap justify-center gap-5 text-xs text-muted-foreground"><Link href={`/about?lang=${locale}`} className="underline underline-offset-4">{he ? 'אודות' : 'About'}</Link><Link href={`/privacy?lang=${locale}`} className="underline underline-offset-4">{he ? 'פרטיות' : 'Privacy'}</Link><Link href={`/terms?lang=${locale}`} className="underline underline-offset-4">{he ? 'תנאי שימוש' : 'Terms'}</Link></nav>
+      <nav aria-label={he ? 'מידע על השירות' : 'Service information'} className="flex flex-wrap justify-center gap-x-5 border-t border-[var(--border-subtle)] pt-2 text-[13px] text-[var(--text-secondary)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center"><Link href={`/about?lang=${locale}`} className="underline underline-offset-4">{he ? 'אודות' : 'About'}</Link><Link href={`/privacy?lang=${locale}`} className="underline underline-offset-4">{he ? 'פרטיות' : 'Privacy'}</Link><Link href={`/terms?lang=${locale}`} className="underline underline-offset-4">{he ? 'תנאי שימוש' : 'Terms'}</Link></nav>
+      </div>
     </section>
   </main>;
 }

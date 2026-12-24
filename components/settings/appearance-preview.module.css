@@ -1,0 +1,61 @@
+/* Keep the miniature palette independent of the active theme. */
+.preview {
+  --paper: #f2f5fb;
+  --panel: #fff;
+  --line: #c1cee3;
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 60px;
+  overflow: hidden;
+  gap: 6px;
+  border: 1px solid rgb(115 135 170 / .26);
+  border-radius: 7px;
+  background: var(--paper);
+}
+.preview[data-theme="dark"] {
+  --paper: #0d1420;
+  --panel: #26354b;
+  --line: #6a82a5;
+}
+.preview[data-theme="system"] {
+  --paper: linear-gradient(to right, #f2f5fb 60%, #0d1420 60%);
+  --panel: linear-gradient(to right, #fff 50%, #26354b 50%);
+}
+.preview[data-theme="system"]:dir(rtl) {
+  --paper: linear-gradient(to right, #f2f5fb 40%, #0d1420 40%);
+}
+.rail { width: 19%; background: #111e38; }
+.rail::before {
+  content: "";
+  display: block;
+  margin: 8px auto;
+  width: 65%;
+  height: 6px;
+  border-radius: 2px;
+  background: #3676fc;
+  box-shadow: 0 11px #56698a, 0 22px #56698a;
+}
+.body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-block: 7px;
+  margin-inline-end: 6px;
+}
+.body::before, .body::after, .body > span {
+  content: "";
+  background: var(--panel);
+  border-radius: 3px;
+}
+.body::before { grid-column: 1 / -1; }
+.body > span { border-block-start: 3px solid #3676fc; }
+.body::after { border-block-start: 3px solid var(--line); }
+.preview[data-theme="system"] .body > span { background: white; }
+.preview[data-theme="system"] .body::after { background: #26354b; }
+.preview[data-theme="system"] .body { direction: ltr; }
+.preview[data-theme="system"]:dir(rtl) .body { margin-inline: 6px 0; }
+@media (max-width: 359px) {
+  .preview { height: 48px; }
+}

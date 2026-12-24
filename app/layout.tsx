@@ -1,3 +1,5 @@
+import '@fontsource-variable/inter';
+import '@fontsource-variable/heebo';
 import './globals.css';
 import type { Metadata } from 'next';
 import { AuthProvider } from '@/components/auth/auth-provider';

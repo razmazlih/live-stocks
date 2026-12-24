@@ -4,6 +4,7 @@ import { Home, Layers, LineChart, Eye, Settings, RefreshCw } from 'lucide-react'
 import { describe, expect, it, vi } from 'vitest';
 
 import { AppSidebar } from '@/components/dashboard/app-sidebar';
+import { DashboardPageShell } from '@/components/dashboard/page-shell';
 import { PageHeader } from '@/components/dashboard/page-header';
 import type { AppRouteItem } from '@/components/dashboard/navigation';
 
@@ -16,6 +17,24 @@ const items: AppRouteItem[] = [
 ];
 
 describe('dashboard navigation', () => {
+  it.each(['he', 'en'] as const)('preserves localized navigation and the skip link in %s', (locale) => {
+    const he = locale === 'he';
+    const direction = he ? 'rtl' : 'ltr';
+    const { container } = render(
+      <DashboardPageShell locale={locale} direction={direction} navigationItems={items} activeKey="settings">
+        <main>Content</main>
+      </DashboardPageShell>,
+    );
+    expect(container.firstElementChild).toHaveAttribute('dir', direction);
+    const skip = screen.getByRole('link', { name: he ? 'דילוג לתוכן' : 'Skip to content' });
+    expect(skip).toHaveAttribute('href', '#dashboard-content');
+    expect(document.getElementById('dashboard-content')).toContainElement(screen.getByRole('main'));
+    const settings = screen.getAllByRole('link').filter(link => link.getAttribute('href') === '/settings');
+    expect(settings).toHaveLength(2);
+    for (const link of settings) expect(link).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByRole('link', { name: 'LiveStocks' })).toHaveLength(2);
+  });
+
   it('keeps exactly four direct mobile destinations without More', () => {
     render(<AppSidebar items={items} activeKey="portfolio" locale="en" />);
     const mobile = screen.getAllByRole('navigation', { name: 'Primary navigation' })[1];

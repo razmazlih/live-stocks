@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { LogOut } from "lucide-react";
 import { useApp } from "@/lib/context";
 import { useAuth } from "@/components/auth/auth-provider";
 import { DEMO_USER_ID } from "@/lib/demo/data";
@@ -174,26 +175,31 @@ export default function SettingsPage() {
 
         <DashboardMain>
           {isDemo ? (
-            <DashboardSurface>
-              <h2 className="text-lg font-semibold">{review ? (he ? "תיק הדגמה" : "Sample portfolio") : he ? "חשבון דמו" : "Demo account"}</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{review
-                ? (he ? "התיק מכיל מניות ועסקאות לדוגמה שאפשר לערוך כאן." : "This portfolio contains sample holdings and trades you can edit.")
-                : he ? "חשבון מקומי עם נתונים סינתטיים. עסקאות, מקורות השקעה, רשימות מעקב והגדרות נשמרים במחשב הזה. חיבורים לחשבון אישי ולשירותים חיצוניים אינם מופעלים בדמו."
-                : "A local account with synthetic data. Transactions, investment sources, watchlists and settings are saved on this computer. Personal account connections and external integrations remain unavailable in demo."}</p>
-              <Button type="button" variant="outline" className="mt-4" onClick={() => { void signOut(); }}>{review ? (he ? "חזרה למסך הכניסה להדגמה" : "Return to preview welcome") : he ? "יציאה מהדמו" : "Sign out of demo"}</Button>
+            <DashboardSurface className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1 basis-96">
+                <h2 className="text-lg font-semibold">{review ? (he ? "תיק הדגמה" : "Sample portfolio") : he ? "חשבון דמו" : "Demo account"}</h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{review
+                  ? (he ? "התיק מכיל מניות ועסקאות לדוגמה שאפשר לערוך כאן." : "This portfolio contains sample holdings and trades you can edit.")
+                  : he ? "חשבון מקומי עם נתונים סינתטיים. עסקאות, מקורות השקעה, רשימות מעקב והגדרות נשמרים במחשב הזה. חיבורים לחשבון אישי ולשירותים חיצוניים אינם מופעלים בדמו."
+                  : "A local account with synthetic data. Transactions, investment sources, watchlists and settings are saved on this computer. Personal account connections and external integrations remain unavailable in demo."}</p>
+              </div>
+              <Button type="button" variant="outline" onClick={() => { void signOut(); }}><LogOut aria-hidden className="rtl:rotate-180" />{review ? (he ? "חזרה למסך הכניסה להדגמה" : "Return to preview welcome") : he ? "יציאה מהדמו" : "Sign out of demo"}</Button>
             </DashboardSurface>
           ) : <AccountSettings locale={locale} onCredentialChange={setTokenConfigured} />}
-          <AppearanceSettings locale={locale} demo={isDemo} />
-          <InvestmentSourceSettings locale={locale} />
+          <div className="grid gap-4 xl:grid-cols-2">
+            <AppearanceSettings locale={locale} demo={isDemo} />
+            <InvestmentSourceSettings locale={locale} />
+          </div>
           <DashboardSurface>
             {loadingSettings ? (
               <SettingsFormSkeleton locale={locale} demo={isDemo} />
             ) : settingsLoadError ? (
               <p role="alert">{locale === "he" ? "לא ניתן לטעון את ההגדרות. יש לרענן כדי לנסות שוב." : "Unable to load settings. Refresh to try again."}</p>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-8">
-                {isDemo && <p role="status" className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">{demoMessage}</p>}
-                <div className="grid gap-6 md:grid-cols-2">
+              <form onSubmit={handleSubmit} aria-labelledby="portfolio-settings-title" className="space-y-4">
+                <h2 id="portfolio-settings-title" className="text-lg font-semibold">{he ? "העדפות התיק" : "Portfolio preferences"}</h2>
+                {isDemo && <p role="status" className="rounded-xl bg-[var(--accent-soft)] px-4 py-3 text-sm leading-6 text-[var(--accent-text)]">{demoMessage}</p>}
+                <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="growthRate">
                       {t.settings.annualGrowthRate}
@@ -221,6 +227,7 @@ export default function SettingsPage() {
                   <div className="space-y-2">
                     <Label htmlFor="currency">{t.settings.currency}</Label>
                     <Select
+                      dir={he ? "rtl" : "ltr"}
                       value={formData.currency}
                       onValueChange={(value) =>
                         setFormData({
@@ -240,46 +247,48 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="refreshInterval">
-                    {t.settings.refreshInterval}
-                  </Label>
-                  <Input
-                    id="refreshInterval"
-                    type="number"
-                    value={formData.refreshInterval}
-                    readOnly
-                    disabled
-                  />
-                  <p className="text-xs text-slate-500">
-                    {t.settings.refreshIntervalDescription}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {marketOpen
-                      ? t.settings.refreshIntervalActive
-                      : t.settings.refreshIntervalInactive}
-                  </p>
-                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="refreshInterval">
+                      {t.settings.refreshInterval}
+                    </Label>
+                    <Input
+                      id="refreshInterval"
+                      type="number"
+                      value={formData.refreshInterval}
+                      readOnly
+                      disabled
+                    />
+                    <p className="text-xs text-slate-500">
+                      {t.settings.refreshIntervalDescription}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {marketOpen
+                        ? t.settings.refreshIntervalActive
+                        : t.settings.refreshIntervalInactive}
+                    </p>
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="language">
-                    {locale === "he" ? "שפה" : "Language"}
-                  </Label>
-                  <Select
-                    value={locale}
-                    onValueChange={(value) => setLocale(value as "he" | "en")}
-                  >
-                    <SelectTrigger id="language">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="he">עברית</SelectItem>
-                      <SelectItem value="en">English</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <div className="space-y-2">
+                    <Label htmlFor="language">
+                      {locale === "he" ? "שפה" : "Language"}
+                    </Label>
+                    <Select
+                      dir={he ? "rtl" : "ltr"}
+                      value={locale}
+                      onValueChange={(value) => setLocale(value as "he" | "en")}
+                    >
+                      <SelectTrigger id="language">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="he">עברית</SelectItem>
+                        <SelectItem value="en">English</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-3 border-t border-[var(--border-subtle)] pt-4">
                   <Button type="submit" disabled={saving}>
                     {saving
                       ? locale === "he"

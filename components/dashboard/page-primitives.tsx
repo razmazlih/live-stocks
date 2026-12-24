@@ -23,7 +23,7 @@ export function DashboardContainer({
   return (
     <div
       className={cn(
-        'mx-auto w-full min-w-0 px-4 py-6 sm:px-6 lg:px-7 lg:py-9',
+        'mx-auto w-full min-w-0 px-4 pb-6 pt-4 sm:px-6 lg:px-7 lg:pt-6 xl:px-8',
         WIDTH_CLASS[width],
         className,
       )}
@@ -40,7 +40,7 @@ export function DashboardMain({
   children: ReactNode;
   className?: string;
 }) {
-  return <main className={cn('mt-6 space-y-6', className)}>{children}</main>;
+  return <main className={cn('mt-5 space-y-4', className)}>{children}</main>;
 }
 
 export function DashboardSurface({
@@ -53,7 +53,7 @@ export function DashboardSurface({
   return (
     <section
       className={cn(
-        'glass-surface page-shell-surface rounded-3xl border p-4 sm:p-6',
+        'glass-surface page-shell-surface rounded-2xl border p-4 sm:p-5',
         className,
       )}
     >
