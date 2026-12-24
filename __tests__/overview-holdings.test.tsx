@@ -349,6 +349,18 @@ describe('overview holdings continuity', () => {
     });
     expect(within(screen.getByRole('table')).getByRole('link', { name: /^AAPL/ })).toBeInTheDocument();
   });
+  it('clears both holding filters from the empty state and leaves the chart selection intact', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/?chartRange=1Y&q=Apple&filter=ahead');
+    render(<OverviewHoldings metrics={metrics} />);
+    expect(screen.getByRole('status')).toHaveTextContent('0 holdings');
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByRole('status')).toHaveTextContent('2 holdings');
+    expect(screen.getByRole('textbox', { name: 'Search holdings' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Filter holdings' })).toHaveValue('all');
+    expect(screen.getByRole('table', { name: 'Active holdings' })).toBeVisible();
+    expect(window.location.search).toBe('?chartRange=1Y');
+  });
   it('keeps one price graph mounted while expanding and collapsing its card', async () => {
     const user = userEvent.setup();
     const history = [{ timestamp: Date.UTC(2025, 0, 1), close: 80 }, { timestamp: Date.UTC(2025, 0, 3), close: 100 }];

@@ -3,7 +3,7 @@
 import { AnimatedNumber } from '@/components/ui/animated-number';
 
 import Link from 'next/link';
-import { Activity, ArrowUpRight, ChartNoAxesColumnIncreasing, ChevronDown, Crosshair, Layers3, Wallet } from 'lucide-react';
+import { Activity, ArrowUpRight, ChartNoAxesColumnIncreasing, ChevronDown, Crosshair, Layers3, Pencil, Wallet } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { AnnualTargetEditor, type TargetControls } from './annual-target-editor';
 import { useStockInspector } from './stock-inspector';
@@ -29,6 +29,14 @@ interface Props {
 
 const valid = (value: number | null | undefined): value is number => typeof value === 'number' && Number.isFinite(value);
 const tone = (value: number | null | undefined) => !valid(value) || Math.abs(value) < 0.005 ? undefined : value > 0 ? 'gain' : 'loss';
+
+const sessionLabels = {
+  regular: { he: 'מסחר רגיל', en: 'Regular trading' },
+  pre: { he: 'טרום מסחר', en: 'Pre-market' },
+  post: { he: 'מסחר מאוחר', en: 'After hours' },
+  overnight: { he: 'מסחר לילי', en: 'Overnight' },
+  closed: { he: 'השוק סגור', en: 'Market closed' },
+};
 
 function tradingDate(date: string | null, locale: Locale) {
   if (!date) return '';
@@ -73,8 +81,8 @@ function AmountRows({ rows, locale, currency, stocks, nested }: { rows: AmountRo
   </li>)}</ul>;
 }
 
-function Daily({ market, currency, locale, sourceName, leading, compact }: {
-  market: MarketOverview; currency: Settings['currency']; locale: Locale; sourceName: Props['sourceName']; leading: boolean; compact: boolean;
+function Daily({ market, currency, locale, sourceName, leading, compact, symbols }: {
+  market: MarketOverview; currency: Settings['currency']; locale: Locale; sourceName: Props['sourceName']; leading: boolean; compact: boolean; symbols: AmountRow[];
 }) {
   const he = locale === 'he';
   const key = currency === 'USD' ? 'amountUsd' : 'amountIls';
@@ -90,7 +98,6 @@ function Daily({ market, currency, locale, sourceName, leading, compact }: {
   const title = partial ? (he ? 'שינוי בהחזקות הזמינות' : 'Change in covered holdings')
     : daily.previousSession ? (he ? 'תוצאת המסחר האחרונה' : 'Last trading day result')
     : leading ? dayLabel : (he ? 'תוצאת יום המסחר' : 'Trading day result');
-  const symbols = daily.contributors.map(row => ({ id: row.symbol, name: row.symbol, amount: row[key] }));
   const sources = daily.sourceContributors.map(row => ({ id: row.sourceId, name: sourceName(row.sourceId, locale), amount: row[key] }));
   const hasBreakdown = symbols.length > 0 || sources.length > 0 || daily.missingSymbols.length > 0;
   const fxDate = tradingDate(daily.fxDate, locale);
@@ -114,7 +121,6 @@ function Daily({ market, currency, locale, sourceName, leading, compact }: {
     {daily.previousSession && <p className={styles.note}>{he ? 'טרם התקבלו מחירים מהמסחר של היום.' : 'Prices for today’s session are unavailable.'}</p>}
     {partial && <p className={styles.note}>{he ? `מבוסס על ${daily.coveredPositions} מתוך ${daily.totalPositions} החזקות` : `Covers ${daily.coveredPositions} of ${daily.totalPositions} positions`}</p>}
     {!valid(amount) && <p className={styles.note}>{he ? 'חסרים נתונים לחישוב השינוי בתיק.' : 'Insufficient data for a portfolio total.'}</p>}
-    {leading && symbols.length > 0 && <div className={styles.drivers}><h3>{he ? 'התרומות הגדולות לשינוי' : 'Largest contributions'}</h3><AmountRows stocks rows={symbols.slice(0, 3)} locale={locale} currency={currency} /></div>}
     {hasBreakdown && <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
       <DialogTrigger asChild><button type="button" className={styles.more} onClick={event => { detailTrigger.current = event.currentTarget; }}>
         {he ? 'לפירוט השינוי' : 'Explore daily change'}<ArrowUpRight aria-hidden="true" /></button></DialogTrigger>
@@ -194,7 +200,8 @@ export function MarketOverviewSurface({ marketOverview: market, summary, positio
   const axis = (n: number) => scaleMin === scaleMax ? 50 : (n - scaleMin) / (scaleMax - scaleMin) * 100;
   const targetAction = { 'aria-label': gapLabel + ' · ' + money(Math.abs(gap ?? 0)), 'data-tone': tone(gap),
     className: `${styles.targetLink} ${regular ? styles.subNumber : styles.bigNumber}` };
-  const targetContents = <><AnimatedNumber value={gap} locale={locale} currency={currency} absolute identity={market?.closeDate} /><ArrowUpRight aria-hidden="true" /></>;
+  const targetContents = <><AnimatedNumber value={gap} locale={locale} currency={currency} absolute identity={market?.closeDate} />
+    {targetControls ? <Pencil aria-hidden="true" /> : <ArrowUpRight aria-hidden="true" />}</>;
   const targetPane = <div key="target" className={styles.pane} data-part="target">
     <h2 className={styles.eyebrow}><Crosshair aria-hidden="true" />{gapLabel}</h2>
     <div className={styles.metricLine}>{gap === null ? <strong className={styles.subNumber}>—</strong>
@@ -212,12 +219,22 @@ export function MarketOverviewSurface({ marketOverview: market, summary, positio
         <div><dt><i className={styles.legendTick} />{he ? 'היעד המצטבר' : 'Cumulative target'}</dt><dd><AnimatedNumber value={target} locale={locale} currency={currency} /></dd></div></dl>
     </> : <div className={styles.unavailable}><p>{missing}</p><Link className={styles.more} href={performanceHref}>{he ? 'לפירוט הביצועים' : 'Performance details'}<ArrowUpRight aria-hidden="true" /></Link></div>}
   </div>;
-  const dayPane = market && market.phase !== 'unknown' ? <Daily key="day" market={market} currency={currency} locale={locale} leading={regular} compact={extended} sourceName={sourceName} /> : null;
+  const symbols = market?.daily.contributors.map(row => ({
+    id: row.symbol, name: row.symbol, amount: currency === 'USD' ? row.amountUsd : row.amountIls,
+  })) ?? [];
+  const dayPane = market && market.phase !== 'unknown' ? <Daily key="day" market={market} currency={currency} locale={locale} leading={regular} compact={extended} sourceName={sourceName} symbols={symbols} /> : null;
   const moverPane = extended && market ? <Extended key="mover" market={market} locale={locale} positions={positions} /> : null;
   return <section className={styles.surface} dir={he ? 'rtl' : 'ltr'} aria-label={he ? 'תמונת מצב התיק' : 'Portfolio summary'}>
-    <div className={styles.balance}><Wallet aria-hidden="true" /><span>{valueLabel}</span><AnimatedNumber value={value} locale={locale} currency={currency} /></div>
+    <div className={styles.balance}>
+      <div className={styles.valuation}><span><Wallet aria-hidden="true" />{valueLabel}</span><AnimatedNumber value={value} locale={locale} currency={currency} /></div>
+      {market && market.phase !== 'unknown' && <span className={styles.session} data-phase={market.phase}>{sessionLabels[market.phase][locale]}</span>}
+    </div>
     <div className={styles.workspace} data-solo={!dayPane || undefined} data-extended={extended || undefined}>
       {regular ? [dayPane, targetPane] : [targetPane, dayPane, moverPane]}
+      {regular && symbols.length > 0 && <div className={styles.drivers}>
+        <h3>{he ? 'התרומות הגדולות לשינוי' : 'Largest contributions'}</h3>
+        <AmountRows stocks rows={symbols.slice(0, 3)} locale={locale} currency={currency} />
+      </div>}
     </div>
     <details className={styles.basis}><summary><span><Layers3 aria-hidden="true" />{he ? 'מצטבר' : 'Cumulative'} · {basis} · {tax}</span><span>{he ? 'מה כלול?' : 'What’s included?'}<ChevronDown aria-hidden="true" /></span></summary>
       <div>{he ? 'שווי ההחזקות הוא שווי המניות הפתוחות במטבע התיק. הרווח המצטבר כולל עסקאות שמומשו ושינוי בשווי ההחזקות. היעד מחושב לפי התשואה האישית ומועד כל עסקה. המס הוא אומדן על מימושים.' : 'Holdings value covers open stocks in your portfolio currency. Cumulative profit includes realized trades and open holdings. The target uses your personal return goal and transaction dates. Tax is estimated on realized gains.'}{closeFxDate && <p>{he ? 'הסכומים המצטברים בשקלים חושבו לפי שער הייחוס של' : 'Closing totals in ILS use the reference FX rate for'} {closeFxDate}.</p>}</div>

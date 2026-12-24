@@ -57,4 +57,16 @@ describe('continuous watchlist time control', () => {
     await user.click(screen.getByRole('tab', { name: 'הכל' }));
     expect(onChange).toHaveBeenCalledWith('All');
   });
+
+  it('names the comparison control in Hebrew and preserves RTL keyboard navigation', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TimeRangeTabs dir="rtl" value="1M" onChange={onChange} />);
+    expect(screen.getByRole('tablist', { name: 'טווח ההשוואה' })).toBeInTheDocument();
+    await user.tab();
+    expect(screen.getByRole('tab', { name: '1M' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: '3M' })).toHaveFocus();
+    expect(onChange).toHaveBeenCalledWith('3M');
+  });
 });

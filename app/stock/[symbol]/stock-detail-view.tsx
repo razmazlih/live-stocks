@@ -542,8 +542,8 @@ export function StockDetailView({ symbol, inspector }: StockDetailViewProps) {
           <ArrowLeft aria-hidden className="h-4 w-4 rtl:rotate-180" />
           {locale === 'he' ? `חזרה ל${sourceRoute?.label ?? t.portfolio.title}` : `Back to ${sourceRoute?.label ?? t.portfolio.title}`}
         </Link>}
-        <div className="flex items-center gap-3">
-          <span aria-live="off" className="text-[11px] text-slate-400">{lastUpdated ? `${stale ? (locale === 'he' ? 'מחיר אחרון זמין' : 'Last available price') : t.app.updated} ${lastUpdated.toLocaleString(locale === 'he' ? 'he-IL' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+        <span aria-live="off" className={styles.updated}>{lastUpdated ? `${stale ? (locale === 'he' ? 'מחיר אחרון זמין' : 'Last available price') : t.app.updated} ${lastUpdated.toLocaleString(locale === 'he' ? 'he-IL' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {!inspector && !loading && (position || marketOnly) && <Button asChild size="sm" className="h-11 gap-1.5 rounded-xl"><Link href={buildTransactionHref(normalizedSymbol, positions.length === 1 ? positions[0].location : undefined)}><Plus aria-hidden className="h-4 w-4" />{locale === 'he' ? 'רישום עסקה' : 'Record trade'}</Link></Button>}
           <Button variant="ghost" size="icon" aria-label={t.watchlist.actions.refreshTicker} title={t.watchlist.actions.refreshTicker} disabled={loading || refreshing} onClick={() => setReloadKey(value => value + 1)} className="h-11 w-11 rounded-xl text-slate-500"><RefreshCcw aria-hidden className={cn('h-4 w-4', refreshing && 'animate-spin')} /></Button>
         </div>
@@ -556,8 +556,8 @@ export function StockDetailView({ symbol, inspector }: StockDetailViewProps) {
               <div className="min-w-0"><div className="mb-1 flex min-h-[27px] flex-wrap items-center gap-2"><bdi className="text-xs font-semibold tracking-wide text-blue-600">{normalizedSymbol}</bdi>{loading && !badgeLocations.length && <Skeleton className="h-5 w-12 rounded-full" />}{badgeLocations.map(bank => <BankBadge key={bank} bank={bank} locale={locale} size="sm" />)}</div><h1 className="break-words text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">{identity.display}</h1></div>
             </div>
             <div className={styles.quote}>
-              <p className="mb-1 text-[11px] text-slate-500">{locale === 'he' ? 'מחיר המניה · USD' : 'Share price · USD'}</p>
-              {loading ? <Skeleton className="h-[30px] w-32 sm:h-9" /> : <p className="flex items-center text-3xl font-semibold leading-none tracking-tight text-slate-950 sm:justify-end sm:text-4xl sm:leading-none"><AnimatedNumber value={currentPrice} locale={locale} identity={normalizedSymbol} /></p>}
+              <p className="mb-1 text-xs text-slate-500">{locale === 'he' ? 'מחיר המניה · USD' : 'Share price · USD'}</p>
+              {loading ? <Skeleton className="h-[30px] w-32 sm:h-9" /> : <p className="flex min-w-0 items-center break-words text-3xl font-bold leading-none tracking-tight text-slate-950 sm:justify-end sm:text-4xl sm:leading-none"><AnimatedNumber value={currentPrice} locale={locale} identity={normalizedSymbol} /></p>}
               {loading ? <div className="mt-2 flex h-4 items-center"><Skeleton className="h-3 w-20" /></div> : <p className={cn('mt-2 text-xs font-medium tabular-nums', tone(quote?.d))}><AnimatedNumber value={quote?.d} locale={locale} identity={normalizedSymbol} /> <AnimatedNumber value={quote?.dp} locale={locale} kind="percent" identity={normalizedSymbol} /> <span className="font-normal text-slate-500">{extended ? (locale === 'he' ? 'מאז הסגירה' : 'since close') : (locale === 'he' ? 'שינוי יומי' : 'daily change')}</span></p>}
             </div>
           </div>

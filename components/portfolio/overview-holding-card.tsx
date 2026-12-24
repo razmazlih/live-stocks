@@ -180,18 +180,18 @@ export function OverviewHoldingCard({ metric: m, points, contextPoints, expanded
         <span className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-3">
             <StockLogo symbol={m.position.symbol} display={m.position.display} imageUrl={m.position.imageUrl} />
-            <span className="min-w-0"><span className="block truncate text-base font-semibold tracking-tight text-slate-950" dir="ltr">{m.position.symbol}</span><span className="holding-company mt-0.5 block truncate text-xs text-slate-500">{m.position.display}</span></span>
+            <span className="min-w-0 text-start"><span className="block truncate text-base font-bold text-slate-950" dir="ltr">{m.position.symbol}</span><span className="holding-company mt-0.5 block truncate text-xs text-slate-500">{m.position.display}</span></span>
           </span>
-          <ChevronDown aria-hidden="true" className="holding-chevron h-4 w-4 shrink-0 text-slate-400" />
+          <ChevronDown aria-hidden="true" className={`holding-chevron h-8 w-8 shrink-0 rounded-xl p-2 ${expanded ? 'bg-blue-50' : 'bg-slate-100 text-slate-600'}`} />
         </span>
         <span className="mt-3 grid grid-cols-2 gap-3">
           <span>
             <span className="block text-xs text-slate-500">{he ? 'מחיר נוכחי' : 'Current price'}</span>
-            <AnimatedNumber className="block text-xl font-semibold tracking-tight tabular-nums text-slate-950" value={m.currentPrice} locale={locale}  identity={key} />
+            <AnimatedNumber className="block text-xl font-bold tracking-tight tabular-nums text-slate-950" value={m.currentPrice} locale={locale}  identity={key} />
           </span>
           <span className="border-s border-slate-200 ps-3">
             <span className="block text-xs text-slate-500">{he ? 'מחיר יעד' : 'Target price'}</span>
-            <AnimatedNumber className="block text-xl font-semibold tracking-tight tabular-nums text-blue-700" value={target.salePrice} locale={locale}  identity={key} />
+            <AnimatedNumber className="block text-xl font-bold tracking-tight tabular-nums text-blue-700" value={target.salePrice} locale={locale}  identity={key} />
           </span>
         </span>
         <span ref={summaryGridRef} className="holding-summary-grid mt-3 grid grid-cols-2 gap-3 border-t border-slate-200 pt-2">
@@ -208,7 +208,7 @@ export function OverviewHoldingCard({ metric: m, points, contextPoints, expanded
         toggleFromUser();
       }}>
         <div className="holding-detail-content px-4 pb-4 sm:px-5 sm:pb-5">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-slate-200 px-3 py-3 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl bg-slate-50 px-2 py-3 sm:grid-cols-4 sm:px-3 [&>div]:flex [&>div]:flex-col [&_dt]:flex-1">
             <div><dt className="text-xs text-slate-500">{he ? 'שווי ההחזקה' : 'Holding value'}</dt><dd className="mt-1.5 text-sm font-medium tabular-nums text-slate-900"><AnimatedNumber value={value} locale={locale} currency={currency} identity={key} /></dd></div>
             <div><dt className="text-xs text-slate-500">{he ? 'עלות הקנייה' : 'Purchase cost'}</dt><dd className="mt-1.5 text-sm font-medium tabular-nums text-slate-900"><AnimatedNumber value={cost} locale={locale} currency={currency} identity={key} /></dd></div>
             <div><dt className="text-xs text-slate-500">{he ? 'רווח/הפסד פתוח' : 'Unrealized P/L'}</dt><dd className={`mt-1.5 text-sm font-medium tabular-nums ${tone(pnl)}`}><AnimatedNumber value={pnl} locale={locale} currency={currency} identity={key} /></dd></div>
@@ -223,10 +223,10 @@ export function OverviewHoldingCard({ metric: m, points, contextPoints, expanded
           <div className="holding-detail-footer mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs leading-5 text-slate-500"><bdi>{Number.isFinite(m.position.quantity) ? m.position.quantity.toLocaleString(he ? 'he-IL' : 'en-US', { maximumFractionDigits: 6 }) : '—'}</bdi> {he ? 'מניות' : 'shares'} · {allocation !== undefined ? formatPercent(allocation, locale) : '—'} {he ? 'מהתיק' : 'of portfolio'} <span className="mx-1 text-slate-300">·</span> {he ? 'מאז' : 'Since'} {entryLabel}</p>
             <div className="holding-detail-actions flex flex-wrap items-center gap-2">
-              <StockDetailsLink aria-haspopup={inspect ? 'dialog' : undefined} preview={{ symbol: m.position.symbol, display: m.position.display, imageUrl: m.position.imageUrl }} href={buildStockHref(m.position.symbol, sourceUrl || '/')} onClick={event => { if (!inspectLink(event, inspect, { symbol: m.position.symbol, source: m.position.location })) rememberReturnContext(id); }} aria-label={he ? `לפרטי ${m.position.symbol}` : `View ${m.position.symbol} details`} className="stock-details-action inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-3 text-xs font-medium text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+              <StockDetailsLink aria-haspopup={inspect ? 'dialog' : undefined} preview={{ symbol: m.position.symbol, display: m.position.display, imageUrl: m.position.imageUrl }} href={buildStockHref(m.position.symbol, sourceUrl || '/')} onClick={event => { if (!inspectLink(event, inspect, { symbol: m.position.symbol, source: m.position.location })) rememberReturnContext(id); }} aria-label={he ? `לפרטי ${m.position.symbol}` : `View ${m.position.symbol} details`} className="stock-details-action inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-blue-50 px-3 text-xs font-semibold text-blue-700 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
                 {he ? 'פרטי המניה' : 'Stock details'}<ArrowLeft aria-hidden className="h-3.5 w-3.5 ltr:rotate-180" />
               </StockDetailsLink>
-              <Link href={buildTransactionHref(m.position.symbol, m.position.location)} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-blue-700" aria-label={he ? `הוספת עסקה עבור ${m.position.symbol}` : `Add transaction for ${m.position.symbol}`}><Plus aria-hidden className="h-3.5 w-3.5" />{he ? 'הוספת עסקה' : 'Add transaction'}</Link>
+              <Link href={buildTransactionHref(m.position.symbol, m.position.location)} className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-xs font-semibold text-blue-700 hover:bg-blue-50" aria-label={he ? `הוספת עסקה עבור ${m.position.symbol}` : `Add transaction for ${m.position.symbol}`}><Plus aria-hidden className="h-3.5 w-3.5" />{he ? 'הוספת עסקה' : 'Add transaction'}</Link>
               <button type="button" onClick={toggleFromUser} className="holding-close-action inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-medium text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">{he ? 'סגירת הכרטיס' : 'Close card'}<ChevronDown aria-hidden className="h-3.5 w-3.5 rotate-180" /></button>
             </div>
           </div>

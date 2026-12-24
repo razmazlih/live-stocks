@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import styles from '@/components/portfolio/market-overview-surface.module.css';
+import proposals from '@/components/portfolio/close-pair-proposals.module.css';
 import { subscribeLocalMarketMode } from '@/hooks/use-local-market-mode';
 import { readMarketLayoutPhase } from '@/lib/demo/review';
 import type { MarketPhase } from '@/lib/utils/trading-hours';
@@ -32,13 +33,6 @@ function DailyPane({ leading, compact }: { leading: boolean; compact: boolean })
     <PaneTitle />
     <div className={styles.metricLine}><span className={'inline-flex min-h-[44px] items-center ' + styles.metricAction}><span className={leading ? styles.bigNumber : styles.subNumber}><Line width="3.6em" /></span></span><span className={styles.percent}><Line width="3em" /></span></div>
     <div className={styles.note}><Line width="8rem" /></div>
-    {leading && <div className={styles.drivers}>
-      <h3><Line width="9rem" /></h3>
-      <ul className={styles.rows}>{[0, 1, 2].map(row => <li key={row}>
-        <span className={styles.rowName}><span className={styles.stockAction + ' inline-flex min-h-[44px] items-center'}><Line width="2.5rem" /></span></span>
-        <span className={styles.diverging} /><span className={styles.rowAmount}><Line width="3.5rem" /></span>
-      </li>)}</ul>
-    </div>}
     <span className={styles.more}><Line width="7rem" /></span>
   </div>;
 }
@@ -78,6 +72,13 @@ function MarketWorkspace({ session, initial = false }: { session: MarketPhase; i
       <TargetPane regular={regular} />
       {!regular && session !== 'unknown' && <DailyPane leading={false} compact={extended} />}
       {extended && <MoverPane />}
+      {regular && <div className={styles.drivers}>
+        <h3><Line width="8rem" /></h3>
+        <ul className={styles.rows}>{[0, 1, 2].map(row => <li key={row}>
+          <span className={styles.rowName}><span className={styles.stockAction + ' inline-flex min-h-[44px] items-center'}><Line width="2.5rem" /></span></span>
+          <span className={styles.diverging} /><span className={styles.rowAmount}><Line width="3.5rem" /></span>
+        </li>)}</ul>
+      </div>}
   </div>;
 }
 
@@ -85,7 +86,10 @@ function MarketShape({ phase, ...language }: SkeletonLocale & { phase?: MarketPh
   const expectedPhase = useSyncExternalStore(subscribeLocalMarketMode, readMarketLayoutPhase, serverPhase);
   const session = phase ?? expectedPhase;
   return <div aria-hidden="true" className={styles.surface + ' ' + loadingStyles.market} data-market-skeleton>
-    <div className={styles.balance}><span className="w-[1.15rem]"><Line width="100%" /></span><Line width="7rem" /><bdi><Line width="6rem" /></bdi></div>
+    <div className={styles.balance}>
+      <div className={styles.valuation}><span><Line width="1.15rem" /><Line width="5rem" /></span><bdi><Line width="5rem" /></bdi></div>
+      <span className={styles.session}><Line width="4rem" /></span>
+    </div>
     {session ? <MarketWorkspace session={session} /> : initialPhases.map(value => <MarketWorkspace key={value} session={value} initial />)}
     <div className={styles.basis}><span className={loadingStyles.basisRow}>
       <span><i /><MaskedLabel {...language} he="מצטבר · לאחר עמלות · לאחר אומדן מס" en="Cumulative · After fees · after estimated tax" /></span>
@@ -99,24 +103,24 @@ export function MarketOverviewSkeleton({ locale, phase }: { locale: Locale; phas
 }
 
 function ProposalSkeleton(language: SkeletonLocale) {
-  return <div aria-hidden="true" className="overflow-hidden rounded-[var(--panel-radius)] border border-slate-200 bg-white">
-    <div className="flex items-center gap-2 pe-3">
-      <div className="flex min-w-0 flex-1 items-center gap-2 px-4 py-3 text-base font-semibold sm:px-5 sm:text-lg">
+  return <div aria-hidden="true" className={proposals.section}>
+    <div className={proposals.heading}>
+      <div className={proposals.toggle}>
         <MaskedLabel {...language} he="הצעות לסגירת החזקות" en="Full-position exit ideas" />
-        <span className="text-sm"><Line width="1rem" /></span><span className="ms-auto w-4"><Line width="100%" /></span>
+        <span className={proposals.count}><Line width=".7rem" /></span><Line width="1rem" />
       </div>
-      <div className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-slate-100 px-3 text-xs font-semibold">
+      <div className={proposals.copy}>
         <span className="w-3.5"><Line width="100%" /></span><MaskedLabel {...language} he="בדיקת AI" en="AI review" />
       </div>
     </div>
-    <div className="grid items-start gap-2 border-t border-slate-100 p-2 sm:px-3">
-      <div className="holding-card">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pb-1 pt-2.5 sm:px-5">
-          <div><div className="flex gap-1.5"><Skeleton className="h-[30px] w-11" /><Skeleton className="h-[30px] w-11" /></div><div className="mt-1 text-xs leading-4"><Line width="4rem" /></div></div>
-          <div className="text-end"><div className="text-[11px]"><Line width="6rem" /></div><div className="mt-1 text-2xl leading-tight"><Line numeric width="4rem" /></div></div>
+    <div className={proposals.cards}>
+      <div className={proposals.preview} data-row>
+        <div className={proposals.metrics}>
+          <div className={proposals.identity}><div className="flex gap-1.5"><Skeleton className="h-[29px] w-11" /><Skeleton className="h-[29px] w-11" /></div><div className="mt-1 text-xs leading-4"><Line width="4rem" /></div></div>
+          <div className={proposals.surplus}><div className="text-xs"><Line width="6rem" /></div><div className={proposals.amount}><Line numeric width="4rem" /></div></div>
         </div>
         <div className="px-4 pb-1 sm:px-5"><Skeleton className="h-9 rounded-lg" /></div>
-        <div className="mx-4 flex min-h-8 items-center justify-between gap-3 border-t border-slate-100 pb-2 pt-1.5 text-xs sm:mx-5"><Line width="7rem" /><Line width="4rem" /></div>
+        <div className={proposals.details + ' text-xs'}><Line width="7rem" /><Line width="4rem" /></div>
       </div>
     </div>
   </div>;
@@ -135,10 +139,17 @@ function HoldingCardSkeleton() {
 }
 
 function HoldingsSkeleton() {
-  return <DashboardSurface className="rounded-xl p-4 sm:p-5">
+  return <DashboardSurface className="p-3 sm:p-5">
     <div aria-hidden="true">
-      <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div className="text-xl"><Line width="8rem" /></div><Skeleton className="h-11 w-full rounded-lg sm:w-56" /></div>
-      <div className="mb-4 flex min-h-[44px] items-center justify-between gap-3 text-xs"><Skeleton className="h-8 w-24" /><Line width="8rem" /></div>
+      <div className="mb-4 flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <div className="text-lg sm:text-xl"><Line width="10rem" /></div><Line width="6rem" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-11 flex-1 rounded-xl md:w-52 md:flex-none" />
+          <Skeleton className="h-11 w-28 rounded-xl" />
+        </div>
+      </div>
       <table className="hidden w-full text-sm xl:table">
         <thead><tr className="bg-slate-50 text-xs">{Array.from({ length: 7 }, (_, i) => <th key={i} className={'px-3 py-3 ' + (i ? 'text-end' : 'text-start')}><Line width="3.5rem" /></th>)}<th /></tr></thead>
         <tbody className="divide-y divide-slate-100">{[0, 1, 2].map(row => <tr key={row}>
@@ -147,13 +158,13 @@ function HoldingsSkeleton() {
           <td className="w-36 px-3 py-3"><Skeleton className="h-8 w-full" /></td><td className="text-end"><Line width="1rem" /></td>
         </tr>)}</tbody>
       </table>
-      <div className="space-y-2 xl:hidden">{[0, 1, 2].map(row => <HoldingCardSkeleton key={row} />)}</div>
+      <div className="space-y-3 xl:hidden">{[0, 1, 2].map(row => <HoldingCardSkeleton key={row} />)}</div>
     </div>
   </DashboardSurface>;
 }
 
 export function OverviewSkeleton({ locale, initialLocale }: SkeletonLocale) {
-  return <div data-page-loading role="status" className="flex flex-col gap-6">
+  return <div data-page-loading role="status" className="flex flex-col gap-4">
     <span className="sr-only">{locale === 'he' ? 'טוען את התיק' : 'Loading portfolio'}</span>
     <MarketShape locale={locale} initialLocale={initialLocale} /><ProposalSkeleton locale={locale} initialLocale={initialLocale} /><HoldingsSkeleton />
   </div>;

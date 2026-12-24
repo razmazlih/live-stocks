@@ -11,6 +11,7 @@ import { useApp } from '@/lib/context';
 import type { ClosePairProposal } from '@/lib/close-pair-proposals';
 import { ClosePairChart } from './close-pair-chart';
 import { ClosePairDetails } from './close-pair-details';
+import styles from './close-pair-proposals.module.css';
 import type { HistoricalPoint, Position, PositionMetrics } from '@/types';
 
 function pairKey(proposal: ClosePairProposal) {
@@ -39,17 +40,19 @@ export function ClosePairProposals({ metrics, positions, sparklineData = {} }: {
   };
 
   const anyExpanded = proposals.some(proposal => expandedPairs.has(pairKey(proposal)));
+  const title = he ? 'הצעות לסגירת החזקות' : 'Full-position exit ideas';
 
-  return <section className="overflow-hidden rounded-[var(--panel-radius)] border border-slate-200 bg-white" aria-label={he ? 'הצעות לסגירת החזקות' : 'Full-position exit ideas'}>
-    <div className="flex items-center gap-2 pe-3"><h2 className="min-w-0 flex-1">
+  return <section className={styles.section} aria-label={title}>
+    <div className={styles.heading}><h2 className="min-w-0 flex-1">
       <button type="button" aria-expanded={showIdeas} aria-controls={panelId} onClick={() => setShowIdeas(open => !open)}
-        className="flex min-h-12 w-full items-center gap-2 px-4 py-3 text-start text-base font-semibold text-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:px-5 sm:text-lg">
-        <span>{he ? 'הצעות לסגירת החזקות' : 'Full-position exit ideas'}</span>{' '}
-        <span className="text-sm font-normal tabular-nums text-slate-500">({proposals.length})</span>
-        <ChevronDown aria-hidden className={`ms-auto h-4 w-4 text-slate-500 transition-transform motion-reduce:transition-none ${showIdeas ? 'rotate-180' : ''}`} />
+        aria-label={`${title} (${proposals.length})`}
+        className={styles.toggle}>
+        <span>{title}</span>
+        <span className={styles.count}>{proposals.length}</span>
+        <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 text-slate-500 transition-transform motion-reduce:transition-none ${showIdeas ? 'rotate-180' : ''}`} />
       </button>
     </h2>
-    {showIdeas && proposals.length > 0 && <button type="button" onClick={copyForAi} disabled={copying} aria-label={he ? 'העתקת פרומפט לבדיקה ב־AI' : 'Copy prompt for AI review'} title={he ? 'העתקת פרומפט למחקר והכרעה לגבי כל קבוצה' : 'Copy a prompt for research and a verdict on each group'} className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-200 hover:bg-blue-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:opacity-50"><Copy aria-hidden className="h-3.5 w-3.5" />{copying ? (he ? 'מעתיק…' : 'Copying…') : (he ? 'בדיקת AI' : 'AI review')}</button>}
+    {showIdeas && proposals.length > 0 && <button type="button" onClick={copyForAi} disabled={copying} aria-label={he ? 'העתקת פרומפט לבדיקה ב־AI' : 'Copy prompt for AI review'} title={he ? 'העתקת פרומפט למחקר והכרעה לגבי כל קבוצה' : 'Copy a prompt for research and a verdict on each group'} className={styles.copy}><Copy aria-hidden className="h-3.5 w-3.5" />{copying ? (he ? 'מעתיק…' : 'Copying…') : (he ? 'בדיקת AI' : 'AI review')}</button>}
     </div>
     <div id={panelId} hidden={!showIdeas}>
     {showIdeas && (proposals.length > 0 ? <>
@@ -58,25 +61,23 @@ export function ClosePairProposals({ metrics, positions, sparklineData = {} }: {
 
     </div>
 
-    <div data-testid="close-pair-preview" className={`grid items-start gap-2 border-t border-slate-100 px-2 pb-2 pt-2 sm:px-3 ${proposals.length === 2 ? 'md:grid-cols-2' : proposals.length > 2 ? 'xl:grid-cols-3' : ''}`}>
+    <div data-testid="close-pair-preview" className={`${styles.cards} ${proposals.length === 2 ? 'md:grid-cols-2' : proposals.length > 2 ? 'xl:grid-cols-3' : ''}`}>
       {proposals.map((proposal, index) => {
         const key = pairKey(proposal);
         const expanded = expandedPairs.has(key);
         const legs = getCloseProposalLegs(proposal);
         const symbols = legs.map(leg => leg.position.symbol).join(' + ');
         return <article key={key} className={`holding-card min-w-0 overflow-hidden ${expanded ? 'holding-card-open' : ''}`}>
-          <div className="relative isolate">
-          <div className="px-4 pb-1 pt-2.5 sm:px-5">
-            <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <span className="min-w-0">
-                <span className="flex flex-wrap items-center gap-1.5" dir="ltr">{legs.map((leg, legIndex) => <span key={leg.position.symbol} className="inline-flex items-center gap-1.5">{legIndex > 0 && <span className="text-xs text-slate-400">+</span>}<span className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm font-semibold tracking-tight text-slate-950">{leg.position.symbol}</span></span>)}</span>
+          <div className={styles.preview} data-row={(proposals.length === 1 && !expanded) || undefined}>
+            <div className={styles.metrics}>
+              <span className={styles.identity}>
+                <span className={styles.symbols} dir="ltr">{legs.map((leg, legIndex) => <span key={leg.position.symbol} className="inline-flex items-center gap-1.5">{legIndex > 0 && <span className="text-xs text-slate-500">+</span>}<span className={styles.symbol}>{leg.position.symbol}</span></span>)}</span>
                 <span className="mt-1 block text-xs leading-4 text-slate-500">{[...new Set(legs.flatMap(leg => leg.locations ?? [leg.position.location]))].map(location => sourceName(location, locale)).join(' · ')}</span>
               </span>
-              <span className="min-w-0 text-end"><span className="block text-[11px] text-slate-500">{he ? 'מעל היעד האישי · USD' : 'Above personal target · USD'}</span><span className="mt-1 block text-2xl font-semibold leading-tight tracking-tight text-emerald-700"><AnimatedNumber value={proposal.surplusUsd} locale={locale} signed identity={key} /></span></span>
-            </span>
-          </div>
-        <ClosePairChart proposal={proposal} sparklineData={sparklineData} locale={locale} compact={!expanded} />
-          <div className="mx-4 flex min-h-8 items-center justify-between gap-3 border-t border-slate-100 pb-2 pt-1.5 sm:mx-5">
+              <span className={styles.surplus}><span className="block text-xs text-slate-500">{he ? 'מעל היעד האישי · USD' : 'Above personal target · USD'}</span><span className={styles.amount}><AnimatedNumber value={proposal.surplusUsd} locale={locale} signed identity={key} /></span></span>
+            </div>
+            <ClosePairChart proposal={proposal} sparklineData={sparklineData} locale={locale} compact={!expanded} />
+          <div className={styles.details}>
             <span className="text-xs text-slate-500">{he ? 'לפני מס ועלויות מכירה' : 'Before tax & exit costs'}</span>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700">{expanded ? (he ? 'פחות פרטים' : 'Less detail') : (he ? 'לפירוט הסגירה' : 'View exit details')}<ChevronDown aria-hidden className="holding-chevron h-3.5 w-3.5 text-slate-400" /></span>
           </div>

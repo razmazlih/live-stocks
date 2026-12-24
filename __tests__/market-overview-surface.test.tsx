@@ -28,6 +28,21 @@ const market: MarketOverview = {
 };
 const props = { summary, positions: [] as Position[], currency: 'USD', locale: 'en', options: { includeFees: true, includeTaxes: true }, sourceName: () => 'Bank One' } as const;
 describe('session-aware overview', () => {
+  it('labels the market phase independently of price freshness and omits an unknown phase', () => {
+    const { rerender } = render(<MarketOverviewSurface {...props} marketOverview={{
+      ...market, daily: { ...market.daily, delayed: true },
+    }} />);
+    expect(screen.getByText('Regular trading')).toBeVisible();
+    expect(screen.getByText(/Delayed prices/)).toBeVisible();
+    for (const [phase, label] of [['pre', 'טרום מסחר'], ['post', 'מסחר מאוחר'], ['overnight', 'מסחר לילי'], ['closed', 'השוק סגור']] as const) {
+      rerender(<MarketOverviewSurface {...props} locale="he" marketOverview={{ ...market, phase }} />);
+      expect(screen.getByText(label)).toBeVisible();
+    }
+    rerender(<MarketOverviewSurface {...props} locale="he" marketOverview={{ ...market, phase: 'unknown' }} />);
+    expect(screen.queryByText('השוק סגור')).not.toBeInTheDocument();
+    expect(screen.getByText('שווי ההחזקות האחרון הזמין')).toBeVisible();
+  });
+
   it('leads with measured daily movement and opens symbol and source attribution from the keyboard', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<MarketOverviewSurface {...props} marketOverview={market} />);

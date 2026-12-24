@@ -25,7 +25,7 @@ export function StockRecordsSkeleton() {
 export function StockDetailSkeleton({ locale = 'he' }: { locale?: 'he' | 'en' }) {
   return <DashboardContainer className={styles.page}>
     <span data-page-loading="true" role="status" className="sr-only">{locale === 'he' ? 'טוען את פרטי המניה' : 'Loading stock details'}</span>
-    <div aria-hidden="true" className={styles.toolbar}><Skeleton className="my-4 h-3 w-24" /><Skeleton className="h-9 w-9 rounded-xl" /></div>
+    <div aria-hidden="true" className={styles.toolbar}><Skeleton className="my-4 h-3 w-24" /><div className={styles.updated}><Skeleton className="h-3 w-20" /></div><Skeleton className="h-9 w-9 rounded-xl" /></div>
     <DashboardMain className={styles.main}>
       <div className={styles.hero} aria-hidden="true">
         <div className={styles.heroTop}>
