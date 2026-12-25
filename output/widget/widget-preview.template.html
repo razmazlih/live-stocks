@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LiveStocks · הווידג׳ט שלי</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#f2f6fd; color:#15233d; font:16px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif }
+main { max-width:1550px; margin:auto; padding:clamp(12px,3vw,36px) }
+header { background:#101e37; color:white; padding:18px 4vw; display:flex; align-items:center; gap:12px }
+header b { font-size:22px; letter-spacing:-.7px }
+header svg { display:block; border-radius:10px; background:#245fe3 }
+header span { font-size:14px; margin-inline-start:auto; color:#c9d9f6 }
+h1 { margin:0; font-size:clamp(24px,3vw,34px); letter-spacing:-.025em }
+p { margin:6px 0 0; color:#4a5d78 }
+#tools,nav,.tabs { display:flex; flex-wrap:wrap; gap:6px; align-items:center }
+#tools { justify-content:space-between; gap:15px; margin:22px 0 }
+button,select { font:inherit; font-size:15px; font-weight:600; color:#223759; background:transparent; border:0; min-height:44px; border-radius:10px; padding:9px 14px; cursor:pointer }
+button:hover { background:#e6eefd }
+button[aria-pressed=true] { background:#205cde; color:white }
+button:focus-visible,select:focus-visible { outline:3px solid #509aff; outline-offset:2px }
+select,.tabs { padding:3px; background:white; border:1px solid #d3dfef; border-radius:13px }
+select { padding:8px 14px; min-height:52px }
+.pair { display:flex; flex-wrap:wrap; justify-content:center; gap:26px; margin:0 auto; padding:24px; border-radius:22px }
+body[data-theme=dark] .pair { background:#202e48; color:white }
+body[data-theme=light] .pair { background:#dce6f6; color:#162b4d }
+figure { margin:0; display:grid; justify-items:start; gap:12px; max-width:100% }
+figcaption { display:flex; align-items:center; width:100%; font-weight:700; font-size:18px; gap:10px }
+figcaption span { font-size:13px; margin-inline-start:auto; font-weight:500; opacity:.8 }
+.frame { overflow:hidden; border-radius:24px; box-shadow:0 9px 28px #020b231c }
+.stage { transform-origin:top right }
+footer { margin-top:24px; color:#526781; font-size:14px; text-align:center }
+@media(max-width:540px) { .pair { padding:16px 10px } button { padding:8px 10px } header span { font-size:12px } }
+/* WIDGET_CSS */
+</style>
+<header><svg viewBox="0 0 36 36" width="36" height="36"><path d="M7 24l8-8 5 4 9-10" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>LiveStocks</b><span>Scriptable · iOS</span></header>
+<main>
+<h1>הווידג׳ט של LiveStocks</h1>
+<p>בחרו גודל, מצב תצוגה ותרחיש כדי לראות את הנתונים שיופיעו בווידג׳ט.</p>
+<div id="tools">
+  <nav id="families" aria-label="גודל"></nav>
+  <div class="tabs" id="themes" role="group" aria-label="מראה"></div>
+  <select id="scenario" aria-label="תרחיש"></select>
+</div>
+<section class="pair" aria-live="polite"></section>
+<footer>הדמיית דפדפן לפי קוד הווידג׳ט עם נתוני דוגמה בלבד. הגופנים, הסמלים והפריסה עשויים להשתנות במכשיר.</footer>
+</main>
+<script>
+/* WIDGET_DATA */
+/* WIDGET_FIT */
+const $ = selector => document.querySelector(selector);
+const state = { family:'large', theme:'dark', scenario:'below' };
+function tabs(selector, key, options) {
+  for (const [value, title] of Object.entries(options)) {
+    const button = document.createElement('button');
+    button.textContent = title;
+    button.dataset.key = key;
+    button.value = value;
+    button.onclick = () => show({ [key]: value });
+    $(selector).append(button);
+  }
+}
+tabs('#families','family',Object.fromEntries(Object.entries(catalogue.families).map(([k,[title]]) => [k,title])));
+tabs('#themes','theme',{dark:'כהה',light:'בהיר'});
+for (const [value, title] of Object.entries(catalogue.scenarios)) $('#scenario').add(new Option(title, value));
+$('#scenario').onchange = event => show({ scenario:event.target.value });
+function show(update = {}) {
+  Object.assign(state, update);
+  const { family, theme, scenario } = state;
+  const [name, w, h] = catalogue.families[family];
+  document.body.dataset.theme = theme;
+  $('#scenario').value = scenario;
+  for (const b of document.querySelectorAll('button')) b.setAttribute('aria-pressed', state[b.dataset.key] === b.value);
+  const pair = $('.pair');
+  const available = pair.clientWidth - parseFloat(getComputedStyle(pair).paddingRight) * 2;
+  const columns = catalogue.compare && available >= w * 1.65 + 26 ? 2 : 1;
+  const scale = Math.min(family === 'small' ? 1.95 : family === 'extraLarge' ? 1 : 1.45, (available - (columns - 1) * 26) / (w * columns));
+  pair.innerHTML = (catalogue.compare ? ['before','after'] : ['after']).map(version => {
+    const label = catalogue.compare ? version === 'before' ? 'לפני' : 'אחרי' : name;
+    const key = [version, family, theme, scenario].join('-');
+    return `<figure data-case="${key}"><figcaption>${label}<span dir="ltr">${w} × ${h}</span></figcaption>
+      <div style="width:${w*scale}px;height:${h*scale}px">
+        <div class="frame stage" style="width:${w}px;height:${h}px;transform:scale(${scale})">${catalogue.cases[key]}</div>
+      </div></figure>`;
+  }).join('');
+  window.fit();
+}
+// Check native frame bounds in the browser after font fitting, across every sample.
+window.check = () => {
+  const previous = { ...state }, issues = [];
+  try {
+    for (const family of Object.keys(catalogue.families)) {
+      for (const theme of ['light','dark']) for (const scenario of Object.keys(catalogue.scenarios)) {
+        show({family,theme,scenario});
+        for (const frame of document.querySelectorAll('.frame')) {
+          const bounds = frame.getBoundingClientRect();
+          const clipped = [...frame.querySelectorAll('.t')].filter(t => {
+            const rect = t.getBoundingClientRect();
+            return t.scrollWidth > t.clientWidth + 1 || rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
+              rect.bottom > bounds.bottom + 1 || rect.top < bounds.top - 1;
+          });
+          if (clipped.length) issues.push({case:frame.closest('figure').dataset.case, overflow:clipped.map(t => t.textContent)});
+        }
+      }
+    }
+  } finally { show(previous); }
+  return issues;
+};
+if (catalogue.compare) $('h1').textContent = 'הווידג׳ט של LiveStocks · לפני ואחרי';
+window.addEventListener('resize', () => show());
+show();
+</script>
+</html>
