@@ -36,6 +36,12 @@ LiveStocks מרכז החזקות ועסקאות, מציג רווח והפסד ב
 
 הניווט והכותרות נמצאים ב־[components/dashboard](components/dashboard), צבעי הממשק ב־[app/globals.css](app/globals.css) וסמלי המניות ב־[StockLogo](components/ui/stock-logo.tsx). הגופנים Heebo ו־Inter מוגשים מקומית דרך [app/layout.tsx](app/layout.tsx). הצילומים במסמך נלקחו בחשבון הדמו עם נתונים סינתטיים.
 
+## הווידג׳ט של LiveStocks
+
+בכל ארבעת הגדלים אפשר לראות את שווי התיק, השינוי היומי, הרווח או ההפסד נטו והפער מהיעד האישי. בגדלים הגדולים אפשר גם לראות כמה כל מניה תרמה לשינוי היומי ולפתוח אותה בלחיצה. אם הרענון נכשל, הווידג׳ט מסמן מתי נשמרו הנתונים המוצגים.
+
+[התקנה והגדרות](output/widget/README.md) · [הדמיה כהה](output/widget/preview-dark.png) · [הדמיה בהירה](output/widget/preview-light.png)
+
 ## הרצה מקומית
 
 <div dir="ltr">
