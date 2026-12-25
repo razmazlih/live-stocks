@@ -1,8 +1,8 @@
 // Variables used by Scriptable.
 // These must be at the very top of the file. Do not edit.
-// icon-color: deep-green; icon-glyph: chart-line;
+// icon-color: blue; icon-glyph: chart-line;
 
-/** LiveStocks • Personal portfolio glance, v8.0
+/** LiveStocks • Personal portfolio glance, v9.0
  * Native small / medium / large / extraLarge layouts for Scriptable.
  * Parameters: currency=ILS|USD; mode=value|pnl; baseurl=https://your-host
  * Run in Scriptable to store a personal read-only token in native Keychain.
@@ -37,19 +37,20 @@ function options(raw) {
 }
 const OPTIONS = options(args.widgetParameter);
 const C = {
-  bg: Color.dynamic(new Color("F4F7FC"), new Color("0C1220")),
-  ink: Color.dynamic(new Color("17243B"), new Color("F5F8FF")),
-  muted: Color.dynamic(new Color("5D6B82"), new Color("A5B2CA")),
-  card: Color.dynamic(new Color("FFFFFF"), new Color("172238")),
-  line: Color.dynamic(new Color("DCE4F0"), new Color("2B3952")),
-  accent: Color.dynamic(new Color("2459C4"), new Color("9BBDFF")),
-  up: Color.dynamic(new Color("157148"), new Color("80E3B4")),
-  down: Color.dynamic(new Color("B82F4D"), new Color("FFA4B6")),
-  warning: Color.dynamic(new Color("965E0B"), new Color("F2C16E")),
+  bg: Color.dynamic(new Color("F3F6FB"), new Color("0D1420")),
+  ink: Color.dynamic(new Color("101E37"), new Color("EEF3FB")),
+  muted: Color.dynamic(new Color("485B76"), new Color("B7C6DC")),
+  card: Color.dynamic(new Color("FFFFFF"), new Color("182233")),
+  line: Color.dynamic(new Color("DCE4F0"), new Color("31415A")),
+  accent: Color.dynamic(new Color("1D51BD"), new Color("9DBFFF")),
+  soft: Color.dynamic(new Color("E7EEFC"), new Color("202D43")),
+  up: Color.dynamic(new Color("047454"), new Color("63E4B9")),
+  down: Color.dynamic(new Color("BF2147"), new Color("FF91A6")),
+  warning: Color.dynamic(new Color("8C5205"), new Color("FFD087")),
 };
 const n = v => typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null;
 const ltr = s => `\u2066${s}\u2069`;
-const tone = v => v === null || v === 0 ? C.muted : v > 0 ? C.up : C.down;
+const tone = v => v === null || Math.abs(v) < 0.005 ? C.muted : v > 0 ? C.up : C.down;
 function number(v, digits = 0, sign = false) {
   if (v === null || !Number.isFinite(v)) return "—";
   const p = sign && v > 0 ? "+" : v < 0 ? "−" : "";
@@ -58,11 +59,23 @@ function number(v, digits = 0, sign = false) {
 function cash(v, compact = false, sign = false) {
   if (v === null) return ltr("—");
   let unit = "", scale = 1;
-  if (compact && Math.abs(v) >= 1e6) { unit = "M"; scale = 1e6; }
+  if (compact && Math.abs(v) >= 1e9) { unit = "B"; scale = 1e9; }
+  else if (compact && Math.abs(v) >= 1e6) { unit = "M"; scale = 1e6; }
   else if (compact && Math.abs(v) >= 1e4) { unit = "K"; scale = 1e3; }
-  return ltr(`${OPTIONS.currency === "ILS" ? "₪" : "$"}${number(v / scale, scale > 1 ? 1 : 0, sign)}${unit}`);
+  // Only a sub-unit amount needs cents in the glance view. Keep signed zero neutral.
+  const digits = scale > 1 ? 1 : Math.abs(v) < 1 && Math.abs(v) >= 0.005 ? 2 : 0;
+  const prefix = Math.abs(v) < 0.005 ? "" : v < 0 ? "−" : sign && v > 0 ? "+" : "";
+  const currency = OPTIONS.currency === "ILS" ? "₪" : "$";
+  return ltr(`${prefix}${currency}${number(Math.abs(v) / scale, digits)}${unit}`);
 }
-const pct = v => ltr(v === null ? "—" : `${number(v, 1, true)}%`);
+function money(value, compact = false, sign = false) {
+  return value === null ? "לא זמין" : cash(value, compact || Math.abs(value) >= 1e6, sign);
+}
+function pct(v) {
+  if (v === null) return ltr("—");
+  if (Math.abs(v) < 0.005) return ltr("0.0%");
+  return ltr(`${number(v, Math.abs(v) < 0.1 ? 2 : 1, true)}%`);
+}
 function text(parent, value, size = 11, color = C.ink, weight = "regular", numeric = false) {
   const t = parent.addText(String(value));
   t.font = numeric ? (weight === "bold" ? Font.boldMonospacedSystemFont(size) : Font.mediumMonospacedSystemFont(size)) : weight === "bold" ? Font.boldSystemFont(size) : weight === "medium" ? Font.mediumSystemFont(size) : Font.systemFont(size);
@@ -72,7 +85,12 @@ function text(parent, value, size = 11, color = C.ink, weight = "regular", numer
 function stack(parent, vertical = true) { const s = parent.addStack(); vertical ? s.layoutVertically() : s.layoutHorizontally(); if (!vertical) s.centerAlignContent(); return s; }
 function panel(parent, pad = 12) { const s = stack(parent); s.backgroundColor = C.card; s.cornerRadius = 18; s.borderWidth = 0.5; s.borderColor = C.line; s.setPadding(pad, pad, pad, pad); return s; }
 function rule(parent, gap = 6) { parent.addSpacer(gap); const s = stack(parent, false); s.size = new Size(0, 0.5); s.backgroundColor = C.line; parent.addSpacer(gap); }
-function icon(parent, name, color, size = 12) { const sym = SFSymbol.named(name); const im = parent.addImage(sym.image); im.imageSize = new Size(size, size); im.tintColor = color; }
+function icon(parent, name, color, size = 12) {
+  const sym = SFSymbol.named(name) || SFSymbol.named("chart.bar.xaxis");
+  const im = parent.addImage(sym.image);
+  im.imageSize = new Size(size, size);
+  im.tintColor = color;
+}
 function sumKnown(list) { return list.length && list.every(v => v !== null) ? list.reduce((a, b) => a + b, 0) : null; }
 function normalize(payload) {
   const s = payload.summary || {}, fx = n(payload.usdToIlsRate) ?? n(s.usdToIlsRate);
@@ -114,7 +132,10 @@ function normalize(payload) {
     return Math.abs(b.daily ?? 0) - Math.abs(a.daily ?? 0) || (b.value ?? 0) - (a.value ?? 0);
   });
   const largest = stocks.slice().sort((a, b) => (b.value ?? 0) - (a.value ?? 0))[0];
-  return { value, pnl, projected, forecastGap, daily, dailyPercent: daily !== null && base > 0 ? daily / base * 100 : null,
+  return {
+    historyIncomplete: payload.dataQuality?.completeTransactionHistory === false,
+    commissionIncomplete: payload.dataQuality?.completeCommissionHistory === false,
+    value, pnl, projected, forecastGap, daily, dailyPercent: daily !== null && base > 0 ? daily / base * 100 : null,
     stocks, ranked, known: known.length, full, fx, largest,
     concentration: full && stocks.every(r => r.value !== null && r.value >= 0) && largest && largest.value !== null && value > 0 ? largest.value / value * 100 : null,
     winners: known.filter(r => r.daily > 0).length, losers: known.filter(r => r.daily < 0).length };
@@ -244,208 +265,314 @@ async function load() {
     return readCachedPortfolio(cache) || { payload: null, stale: false };
   }
 }
-function age(date) {
-  const elapsed = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 60000));
-  return elapsed < 1 ? "עודכן עכשיו" : elapsed < 60 ? `לפני ${elapsed} דק׳` : elapsed < 1440 ? `לפני ${Math.floor(elapsed / 60)} שע׳` : `לפני ${Math.floor(elapsed / 1440)} ימים`;
+function age(date, short = false) {
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 60000));
+  if (minutes < 1) return short ? "עכשיו" : "עודכן עכשיו";
+  const label = minutes < 60 ? `${minutes} דק׳` : minutes < 1440 ? `${Math.floor(minutes / 60)} שע׳` : `${Math.floor(minutes / 1440)} י׳`;
+  return short ? label : "לפני " + label;
 }
-// v6: native typography and airy surfaces. System glass rendering is owned by Scriptable/iOS.
+
 function header(w, state) {
-  const r = stack(w, false);
-  text(r, state.stale ? "שמור · " + age(state.savedAt) : age(state.savedAt), SMALL ? 9 : 10, state.stale ? C.warning : C.muted);
-  r.addSpacer();
-  if (!SMALL) { text(r, "התיק שלי", 12, C.ink, "bold"); r.addSpacer(6); }
-  icon(r, "chart.bar.xaxis", C.accent, SMALL ? 14 : 15);
+  const row = stack(w, false);
+  if (!SMALL || !state.stale) {
+    const logo = stack(row, false);
+    logo.backgroundColor = new Color("245FE3");
+    logo.cornerRadius = SMALL ? 4 : 5;
+    logo.setPadding(3, 3, 3, 3);
+    icon(logo, "chart.line.uptrend.xyaxis", new Color("FFFFFF"), SMALL ? 10 : 12);
+    row.addSpacer(5);
+  }
+  text(row, SMALL ? "שווי התיק" : "LiveStocks", SMALL ? 10 : 13, C.ink, "bold");
+  row.addSpacer();
+  const status = (state.stale ? "שמור · " : "") + age(state.savedAt, SMALL);
+  text(row, status, SMALL ? 9 : 10, state.stale ? C.warning : C.muted, "medium");
 }
+function gapLabel(gap) {
+  if (gap === null) return "אין נתון יעד";
+  if (Math.abs(gap) < 0.005) return "בדיוק ביעד";
+  return gap > 0 ? "מעל היעד" : "מתחת ליעד";
+}
+function metricReason(m, value, fallback) {
+  if (value !== null) return fallback;
+  if (m.historyIncomplete) return "היסטוריה חלקית";
+  if (m.commissionIncomplete) return "חסרות עמלות";
+  return "חסרים נתונים";
+}
+
+function renderSmall(w, m) {
+  w.addSpacer();
+  const hero = text(w, money(m.value, Math.abs(m.value) >= 100000), 25, C.ink, "bold");
+  hero.minimumScaleFactor = 0.75;
+  w.addSpacer(2);
+  const day = stack(w, false);
+  text(day, "היום", 10, C.muted, "medium");
+  day.addSpacer();
+  if (m.daily === null) {
+    text(day, "אין נתון מלא", 10, C.muted);
+  } else {
+    text(day, cash(m.daily, true, true), 11, tone(m.daily), "bold");
+    if (m.dailyPercent !== null) {
+      day.addSpacer(5);
+      text(day, pct(m.dailyPercent), 10, tone(m.daily), "medium");
+    }
+  }
+  w.addSpacer();
+  rule(w, 4);
+  const metric = (name, value) => {
+    const row = stack(w, false);
+    text(row, name, 10, C.muted, "medium");
+    row.addSpacer();
+    text(row, money(value, true, true), 13, tone(value), "bold");
+  };
+  metric(m.pnl < 0 ? "הפסד נטו" : "רווח נטו", m.pnl);
+  w.addSpacer(4);
+  metric("פער מהיעד", m.forecastGap);
+  w.addSpacer(2);
+  const missing = m.pnl === null || m.forecastGap === null;
+  text(w, missing ? metricReason(m, null) : gapLabel(m.forecastGap), 9, missing ? C.warning : C.muted);
+}
+
+function renderMedium(w, m) {
+  w.addSpacer();
+  const body = stack(w, false);
+  const main = stack(body);
+  text(main, "שווי התיק", 11, C.muted, "medium");
+  main.addSpacer(2);
+  const hero = text(main, money(m.value, Math.abs(m.value) >= 100000), 28, C.ink, "bold");
+  hero.minimumScaleFactor = 0.73;
+  main.addSpacer(7);
+  dailyLine(main, m);
+  body.addSpacer();
+  const summary = panel(body, 8);
+  summary.size = new Size(139, 0);
+  summary.cornerRadius = 13;
+  const metric = (label, value) => {
+    text(summary, label, 10, C.muted, "medium");
+    summary.addSpacer(1);
+    text(summary, money(value, true, true), 17, tone(value), "bold");
+  };
+  metric("רווח / הפסד נטו", m.pnl);
+  rule(summary, 4);
+  metric("פער מהיעד", m.forecastGap);
+  summary.addSpacer(2);
+  const missing = m.pnl === null || m.forecastGap === null;
+  text(summary, missing ? metricReason(m, null) : gapLabel(m.forecastGap), 9, missing ? C.warning : C.muted);
+  w.addSpacer();
+}
+
 function concentrationImage(value, size) {
-  const ctx = new DrawContext(); ctx.size = new Size(size, size); ctx.opaque = false; ctx.respectScreenScale = true;
-  const mid = size / 2, radius = mid - 6;
-  // Raster images do not retain adaptive colors when moved between widget hosts.
-  // These literal strokes contrast on both appearances; all text stays native.
-  const trackColor = new Color("708894", 0.35);
-  const arcColor = new Color("82AFFF");
-  ctx.setStrokeColor(trackColor); ctx.setLineWidth(5);
-  ctx.strokeEllipse(new Rect(6, 6, size - 12, size - 12));
-  if (value !== null && value > 0) {
-    const path = new Path();
-    const span = Math.PI * 2 * Math.min(100, Math.max(0, value)) / 100;
-    const steps = Math.max(2, Math.ceil(span * 24));
+  const ctx = new DrawContext();
+  ctx.size = new Size(size, size); ctx.opaque = false; ctx.respectScreenScale = true;
+  const mid = size / 2, inset = 3, radius = mid - inset;
+  // A rasterized ring needs colors with contrast on both appearances.
+  ctx.setLineWidth(4);
+  ctx.setStrokeColor(new Color("869DC4", 0.25));
+  ctx.strokeEllipse(new Rect(inset, inset, radius * 2, radius * 2));
+  if (value > 0) {
+    const arc = new Path(), span = 2 * Math.PI * Math.min(100, value) / 100;
+    const steps = Math.max(2, Math.ceil(span * radius));
     for (let i = 0; i <= steps; i++) {
       const angle = -Math.PI / 2 + span * i / steps;
-      const pt = new Point(mid + radius * Math.cos(angle), mid + radius * Math.sin(angle));
-      if (i === 0) path.move(pt); else path.addLine(pt);
+      const point = new Point(mid + radius * Math.cos(angle), mid + radius * Math.sin(angle));
+      if (i === 0) arc.move(point); else arc.addLine(point);
     }
-    ctx.addPath(path); ctx.setStrokeColor(arcColor); ctx.strokePath();
-    // Rounded terminal makes the ring distinct without inventing data.
-    const end = -Math.PI / 2 + span;
-    ctx.setFillColor(arcColor); ctx.fillEllipse(new Rect(mid + radius * Math.cos(end) - 2.5, mid + radius * Math.sin(end) - 2.5, 5, 5));
+    ctx.addPath(arc); ctx.setStrokeColor(new Color("477FF7")); ctx.strokePath();
   }
   return ctx.getImage();
 }
-function concentration(parent, m, size = 52) {
-  const box = stack(parent); box.size = new Size(size + 8, 0);
-  const ring = stack(box); ring.size = new Size(size, size);
+function concentration(parent, m, size) {
+  if (m.concentration === null || !m.largest) return;
+  const box = stack(parent);
+  box.size = new Size(88, 0);
+  box.url = `${OPTIONS.baseUrl}/stock/${encodeURIComponent(m.largest.symbol)}`;
+  const frame = stack(box, false); frame.addSpacer();
+  const ring = stack(frame);
+  ring.size = new Size(size, size);
   ring.backgroundImage = concentrationImage(m.concentration, size);
   ring.addSpacer();
   const center = stack(ring, false); center.addSpacer();
-  text(center, ltr(m.concentration === null ? "—" : `${number(m.concentration, 0)}%`), size > 70 ? 19 : 16, C.ink, "bold");
-  center.addSpacer(); ring.addSpacer();
-  box.addSpacer(1);
-  const name = stack(box, false); name.addSpacer();
-  text(name, m.largest && m.concentration !== null ? ltr(m.largest.symbol) : "פיזור", 9, C.accent, "bold", true); name.addSpacer();
-  box.addSpacer(2); text(box, "החזקה הגדולה", 9, C.muted);
-  return box;
+  text(center, ltr(`${number(m.concentration)}%`), XL ? 15 : 13, C.ink, "bold");
+  center.addSpacer(); ring.addSpacer(); frame.addSpacer();
+  box.addSpacer(3);
+  const label = stack(box, false); label.addSpacer();
+  text(label, `משקל ${ltr(m.largest.symbol)}`, XL ? 11 : 10, C.accent, "medium");
+  label.addSpacer();
 }
-function dailyLine(parent, m, compact = false) {
-  const chip = stack(parent); chip.cornerRadius = 8;
-  chip.backgroundColor = m.daily === null || m.daily === 0 ? C.card : m.daily > 0
+function dailyLine(parent, m) {
+  const chip = stack(parent, false);
+  chip.backgroundColor = m.daily === null || m.daily === 0 ? C.soft : m.daily > 0
     ? Color.dynamic(new Color("157148", 0.09), new Color("80E3B4", 0.12))
-    : Color.dynamic(new Color("B82F4D", 0.07), new Color("FFA4B6", 0.10));
-  chip.setPadding(4, 6, 4, 6);
-  const label = m.daily === null ? "היום · אין נתון מלא" : SMALL
-    ? `היום ${pct(m.dailyPercent)}`
-    : `היום ${cash(m.daily, compact, true)} · ${pct(m.dailyPercent)}`;
-  text(chip, label, SMALL ? 11 : compact ? 10 : 11, tone(m.daily), "medium");
+    : Color.dynamic(new Color("B82F4D", 0.08), new Color("FFA4B6", 0.12));
+  chip.cornerRadius = 7; chip.setPadding(3, 7, 3, 7);
+  const amount = money(m.daily, true, true);
+  const percent = m.dailyPercent === null ? "" : ` · ${pct(m.dailyPercent)}`;
+  text(chip, m.daily === null ? "היום · אין נתון מלא" : `היום  ${amount}${percent}`, XL ? 12 : 11, tone(m.daily), "bold");
 }
-function valueBlock(parent, m, compact = false) {
-  const mainPnl = OPTIONS.mode === "pnl";
-  text(parent, mainPnl ? "רווח כולל נטו" : "שווי התיק", 11, C.muted);
-  parent.addSpacer(2);
-  const value = text(parent, cash(mainPnl ? m.pnl : m.value, compact, mainPnl), SMALL ? 31 : compact ? 30 : XL ? 38 : 30, mainPnl ? tone(m.pnl) : C.ink, "bold");
-  value.minimumScaleFactor = 0.72; // Only the hero may scale for unusually large balances.
-  parent.addSpacer(5); dailyLine(parent, m, compact);
+function valueBlock(parent, m) {
+  const net = OPTIONS.mode === "pnl", value = net ? m.pnl : m.value;
+  const reason = net && value === null ? metricReason(m, value, "חסרים נתונים") : null;
+  const label = net ? "רווח / הפסד נטו" : "שווי התיק";
+  text(parent, reason ? `${label} · ${reason}` : label, 11, C.muted, "medium");
+  parent.addSpacer(1);
+  const amount = text(parent, money(value, false, net), XL ? 30 : 27, net ? tone(value) : C.ink, "bold");
+  amount.minimumScaleFactor = 0.7;
+  parent.addSpacer(4); dailyLine(parent, m);
 }
-function gapLabel(gap) {
-  if (gap === null) return "אין נתון תחזית";
-  if (Math.abs(gap) < 0.5) return "בדיוק בתחזית";
-  return gap > 0 ? "מעל התחזית" : "מתחת לתחזית";
-}
-function metricCell(parent, label, value, caption, size = 17) {
+function metricCell(parent, label, value, caption, signed = true) {
   const cell = stack(parent);
-  text(cell, label, 10, C.muted);
-  cell.addSpacer(3); text(cell, cash(value, true, true), size, tone(value), "bold");
-  if (caption) { cell.addSpacer(3); text(cell, caption, 9, C.muted); }
+  text(cell, label, 11, C.muted, "medium");
+  cell.addSpacer(2);
+  const amount = text(cell, money(value, false, signed), XL ? 19 : 17, signed ? tone(value) : C.ink, "bold");
+  amount.minimumScaleFactor = 0.75;
+  if (caption) { cell.addSpacer(2); text(cell, caption, 10, C.muted); }
   return cell;
 }
+function stockCount(m) { return m.stocks.length === 1 ? "מניה אחת" : `${m.stocks.length} מניות`; }
 function metricRail(parent, m) {
-  const rail = panel(parent, 8); rail.cornerRadius = 15; rail.layoutHorizontally();
-  metricCell(rail, "רווח / הפסד נטו", m.pnl, "כולל מימושים ומס");
-  rail.addSpacer();
-  const line = stack(rail); line.size = new Size(0.5, 43); line.backgroundColor = C.line;
-  rail.addSpacer();
-  metricCell(rail, "פער מהתחזית", m.forecastGap, gapLabel(m.forecastGap));
-}
-function impactRow(parent, r, maximum, detailed) {
-  const row = stack(parent, false); row.url = `${OPTIONS.baseUrl}/stock/${encodeURIComponent(r.symbol)}`;
-  const values = stack(row);
-  text(values, cash(r.daily, true, true), detailed ? 13 : 12, tone(r.daily), "medium", true);
-  if (detailed) { values.addSpacer(1); text(values, pct(r.dailyPercent), 10, C.muted, "regular", true); }
-  row.addSpacer();
-  // This bar encodes today's absolute contribution. It is not price history.
-  if (detailed) {
-    const track = stack(row, false); track.size = new Size(30, 3); track.backgroundColor = C.line; track.cornerRadius = 1.5;
-    if (r.daily !== null && r.daily !== 0 && maximum > 0) {
-      const fill = stack(track); fill.size = new Size(Math.max(1, 30 * Math.abs(r.daily) / maximum), 3); fill.backgroundColor = tone(r.daily); fill.cornerRadius = 1.5;
-    }
-    row.addSpacer(8);
+  const rail = panel(parent, 7); rail.cornerRadius = 13; rail.layoutHorizontally(); rail.centerAlignContent();
+  if (OPTIONS.mode === "pnl") {
+    metricCell(rail, "שווי התיק", m.value, stockCount(m), false);
+  } else {
+    metricCell(rail, "רווח / הפסד נטו", m.pnl, metricReason(m, m.pnl, "כולל מימושים ומס"));
   }
-  text(row, ltr(r.symbol), detailed ? 13 : 12, C.ink, "bold", true);
-
+  rail.addSpacer();
+  const divider = stack(rail); divider.size = new Size(0.5, 39); divider.backgroundColor = C.line;
+  rail.addSpacer();
+  metricCell(rail, "פער מהיעד", m.forecastGap, metricReason(m, m.forecastGap, gapLabel(m.forecastGap)));
 }
-function movers(parent, m, count, compact = false) {
-  const p = compact ? stack(parent) : panel(parent, 8);
+function impactRow(parent, r, maximum, detailed, byValue) {
+  const row = stack(parent, false);
+  row.url = `${OPTIONS.baseUrl}/stock/${encodeURIComponent(r.symbol)}`;
+  const value = byValue ? r.value : r.daily;
+  const color = byValue && value !== null ? C.accent : tone(value);
+  const name = stack(row); name.size = new Size(detailed ? 70 : 60, 0);
+  text(name, ltr(r.symbol), detailed ? 13 : 12, C.ink, "bold", true);
+  row.addSpacer();
+  // Shared scale across visible rows. A missing figure never gets a synthetic bar.
+  const width = detailed ? 96 : byValue ? 91 : 72;
+  const track = stack(row, false); track.size = new Size(width, 5); track.cornerRadius = 2.5;
+  if (value !== null) {
+    track.backgroundColor = C.line;
+    if (value !== 0 && maximum > 0) {
+      const fill = stack(track);
+      fill.size = new Size(width * Math.abs(value) / maximum, 5);
+      fill.backgroundColor = color; fill.cornerRadius = 2.5;
+      track.addSpacer();
+    }
+  }
+  row.addSpacer();
+  const amounts = stack(row); amounts.size = new Size(detailed ? 88 : 68, 0);
+  text(amounts, money(value, true, !byValue), detailed ? 14 : 12, color, "bold", true);
+  if (!detailed && !byValue) {
+    row.addSpacer(5);
+    const change = stack(row);
+    change.size = new Size(49, 0);
+    text(change, pct(r.dailyPercent), 10, C.muted, "medium", true);
+  } else if (detailed && !byValue && r.dailyPercent !== null) {
+    amounts.addSpacer(1); text(amounts, pct(r.dailyPercent), 10, C.muted, "medium", true);
+  }
+}
+function movers(parent, m, count) {
+  const p = panel(parent, XL ? 12 : 8); p.cornerRadius = 14;
   const title = stack(p, false);
-  text(title, m.known < m.stocks.length ? `כיסוי ${m.known}/${m.stocks.length}` : `${m.stocks.length} מניות`, 10, m.known < m.stocks.length ? C.warning : C.muted); title.addSpacer();
-  text(title, m.known ? "ההשפעה היומית" : "ההחזקות שלי", compact ? 10 : 11, C.ink, "bold");
-  p.addSpacer(4);
-  const max = Math.max(0, ...m.ranked.map(r => Math.abs(r.daily ?? 0)));
-  if (!m.stocks.length) { p.addSpacer(); text(p, "אין החזקות פעילות", 11, C.muted); p.addSpacer(); }
-  m.ranked.slice(0, count).forEach((r, i) => {
-    p.addSpacer(); impactRow(p, r, max, !compact); p.addSpacer();
-    if (i < Math.min(count, m.ranked.length) - 1) rule(p, 2);
+  const byValue = m.known === 0;
+  text(title, byValue ? "שווי ההחזקות" : "השפעה יומית", XL ? 13 : 12, C.ink, "bold");
+  title.addSpacer();
+  const partial = m.known < m.stocks.length;
+  text(title, partial ? `כיסוי יומי ${ltr(m.known + "/" + m.stocks.length)}` : stockCount(m), 10, partial ? C.warning : C.muted);
+  const rows = m.ranked.slice(0, count);
+  if (!rows.length) {
+    p.addSpacer(); text(p, "אין החזקות פעילות", 11, C.muted); p.addSpacer();
+    return p;
+  }
+  const maximum = Math.max(...rows.map(r => Math.abs((byValue ? r.value : r.daily) ?? 0)));
+  p.addSpacer(XL ? 7 : 5);
+  rows.forEach((r, i) => {
+    p.addSpacer();
+    impactRow(p, r, maximum, XL, byValue);
+    p.addSpacer();
+    if (i < rows.length - 1) rule(p, XL ? 3 : 2);
   });
   return p;
 }
 function footer(w, m, state) {
-  w.addSpacer(4); const r = stack(w, false);
-  text(r, m.fx !== null ? ltr(`USD/ILS ${number(m.fx, 3)}`) : "שער לא זמין", 8, C.muted, "regular", true);
-  r.addSpacer(); text(r, state.stale ? "נתונים שמורים ↗" : "לתיק המלא ↗", 9, state.stale ? C.warning : C.accent, "medium");
-}
-function renderSmall(w, m) {
   w.addSpacer(5);
-  text(w, "שווי התיק", 10, C.muted);
-  const hero = text(w, cash(m.value, true), 26, C.ink, "bold"); hero.minimumScaleFactor = 0.72;
-  w.addSpacer(3);
-  const row = (label, value) => {
-    const r = stack(w, false);
-    text(r, cash(value, true, true), 12, tone(value), "bold");
-    r.addSpacer(3); text(r, label, 10, C.muted);
-  };
-  row("נטו", m.pnl);
-  w.addSpacer(4); row("פער מהתחזית", m.forecastGap);
-  w.addSpacer(2); text(w, gapLabel(m.forecastGap), 9, C.muted);
-  w.addSpacer();
-  text(w, m.dailyPercent === null ? "היום · אין נתון" : `היום ${pct(m.dailyPercent)}`, 10, tone(m.daily));
-}
-function renderMedium(w, m, state) {
-  w.addSpacer(8);
-  const body = stack(w, false); body.topAlignContent();
-  const detail = stack(body); detail.size = new Size(125, 0);
-  metricCell(detail, "רווח / הפסד נטו", m.pnl, null, 17);
-  detail.addSpacer(7);
-  metricCell(detail, "פער מהתחזית", m.forecastGap, gapLabel(m.forecastGap), 17);
-  body.addSpacer(9);
-  const line = stack(body); line.size = new Size(0.5, 89); line.backgroundColor = C.line;
-  body.addSpacer(9);
-  const main = stack(body);
-  // Both requested metrics always remain visible; mode=pnl does not hide portfolio value.
-  text(main, "שווי התיק", 11, C.muted); main.addSpacer(3);
-  const hero = text(main, cash(m.value, true), 28, C.ink, "bold"); hero.minimumScaleFactor = 0.72;
-  main.addSpacer(5);
-  text(main, m.dailyPercent === null ? "היום · אין נתון" : `היום ${pct(m.dailyPercent)}`, 11, tone(m.daily), "medium");
-  main.addSpacer(3); text(main, cash(m.daily, true, true), 11, tone(m.daily));
-  w.addSpacer();
+  const r = stack(w, false);
+  text(r, state.stale ? "נתונים שמורים" : "לתיק המלא ↗", 10, state.stale ? C.warning : C.accent, "medium");
+  r.addSpacer();
+  text(r, m.fx !== null ? ltr(`USD/ILS  ${number(m.fx, 3)}`) : "שער לא זמין", 10, C.muted, "regular", true);
 }
 function renderLarge(w, m, state) {
-  w.addSpacer(8);
-  const hero = stack(w, false); concentration(hero, m, 48); hero.addSpacer(); valueBlock(stack(hero), m);
+  w.addSpacer(6);
+  const hero = stack(w, false);
+  valueBlock(stack(hero), m); hero.addSpacer(); concentration(hero, m, 49);
   w.addSpacer(6); metricRail(w, m);
   w.addSpacer(6); movers(w, m, 3);
-}
-function renderXL(w, m, state) {
-  w.addSpacer(12);
-  const columns = stack(w, false); columns.topAlignContent();
-  const movement = movers(columns, m, 6); movement.size = new Size(0, 252);
-  columns.addSpacer(14); const summary = stack(columns); summary.size = new Size(300, 252);
-  const hero = stack(summary, false); concentration(hero, m, 64); hero.addSpacer(); valueBlock(stack(hero), m);
-  summary.addSpacer(10); metricRail(summary, m);
-  summary.addSpacer(10);
-  const info = panel(summary, 10); text(info, "ההחזקות הגדולות", 11, C.ink, "bold"); info.addSpacer(6);
-  if (m.concentration === null) {
-    info.addSpacer(); text(info, "אין נתוני פיזור מלאים", 10, C.muted); info.addSpacer();
-  } else {
-    m.stocks.slice().sort((a,b) => b.value-a.value).slice(0,3).forEach((r,i) => {
-      if(i) info.addSpacer(4);
-      const line = stack(info, false); line.url = `${OPTIONS.baseUrl}/stock/${encodeURIComponent(r.symbol)}`;
-      text(line, ltr(`${number(r.value/m.value*100,1)}%`), 11, C.accent, "medium", true); line.addSpacer(); text(line, ltr(r.symbol), 11, C.ink, "bold", true);
-    });
-  }
-  summary.addSpacer();
   footer(w, m, state);
 }
+function renderXL(w, m, state) {
+  w.addSpacer(9);
+  const columns = stack(w, false); columns.topAlignContent();
+  const summary = stack(columns); summary.size = new Size(320, 261);
+  const hero = stack(summary, false);
+  valueBlock(stack(hero), m); hero.addSpacer(); concentration(hero, m, 57);
+  summary.addSpacer(9); metricRail(summary, m);
+  summary.addSpacer(9);
+  const info = panel(summary, 9); info.cornerRadius = 14;
+  text(info, "ההחזקות הגדולות", 12, C.ink, "bold");
+  if (m.concentration === null) {
+    info.addSpacer(); text(info, m.stocks.length ? "אין נתוני משקל מלאים" : "אין החזקות פעילות", 11, C.muted); info.addSpacer();
+  } else {
+    const top = m.stocks.slice().sort((a, b) => b.value - a.value).slice(0, 3);
+    top.forEach(r => {
+      info.addSpacer();
+      const row = stack(info, false);
+      row.url = `${OPTIONS.baseUrl}/stock/${encodeURIComponent(r.symbol)}`;
+      text(row, ltr(r.symbol), 11, C.ink, "bold", true);
+      row.addSpacer();
+      text(row, money(r.value), 11, C.muted, "medium", true);
+      row.addSpacer(9);
+      const weight = stack(row); weight.size = new Size(49, 0);
+      text(weight, ltr(`${number(r.value / m.value * 100, 1)}%`), 11, C.accent, "bold", true);
+    });
+  }
+  columns.addSpacer(12);
+  const movement = movers(columns, m, 6); movement.size = new Size(0, 261);
+  footer(w, m, state);
+}
+
 async function main() {
   if (!config.runsInWidget) await setupCredential();
   const state = await load(), w = new ListWidget();
   w.backgroundColor = C.bg;
-  const gradient = new LinearGradient(); gradient.colors = [Color.dynamic(new Color("E2ECFF"), new Color("20365A")), C.bg, C.bg]; gradient.locations = [0, 0.65, 1]; gradient.startPoint = new Point(0, 0); gradient.endPoint = new Point(1, 1); w.backgroundGradient = gradient;
-  w.url = state.reconnect ? "scriptable:///run?scriptName=" + encodeURIComponent(Script.name()) + (OPTIONS.baseUrl ? "&baseurl=" + encodeURIComponent(OPTIONS.baseUrl) : "") : `${OPTIONS.baseUrl}/`; const pad = SMALL ? 11 : XL ? 18 : 13; w.setPadding(pad, pad, pad, pad);
+  const gradient = new LinearGradient();
+  gradient.colors = [Color.dynamic(new Color("E1EBFF"), new Color("152847")), C.bg, C.bg];
+  gradient.locations = [0, 0.65, 1];
+  gradient.startPoint = new Point(1, 0); gradient.endPoint = new Point(0, 1);
+  w.backgroundGradient = gradient;
+  const pad = SMALL ? 10 : XL ? 16 : 12;
+  w.setPadding(pad, pad, pad, pad);
+  w.url = state.reconnect
+    ? "scriptable:///run?scriptName=" + encodeURIComponent(Script.name()) + (OPTIONS.baseUrl ? "&baseurl=" + encodeURIComponent(OPTIONS.baseUrl) : "")
+    : `${OPTIONS.baseUrl}/`;
   w.refreshAfterDate = new Date(Date.now() + (state.stale || !state.payload ? 7 : SETTINGS.refresh) * 60000);
   if (!state.payload) {
-    w.addSpacer(); icon(w, "wifi.exclamationmark", C.warning, 24); w.addSpacer(10);
-    text(w, state.reconnect ? "נדרש חיבור אישי" : "לא ניתן לטעון את התיק", SMALL ? 13 : 18, C.ink, "bold"); w.addSpacer(8);
-    text(w, state.reconnect ? "הקש להגדרת טוקן ב־Scriptable ↗" : "הקש לפתיחת LiveStocks ↗", 11, C.accent); w.addSpacer();
+    const title = stack(w, false);
+    icon(title, state.reconnect ? "lock.fill" : "wifi.exclamationmark", C.accent, 16);
+    title.addSpacer(6);
+    text(title, "LiveStocks", 13, C.ink, "bold");
+    w.addSpacer();
+    text(w, state.reconnect ? "נדרש חיבור אישי" : "לא ניתן לטעון את התיק", SMALL ? 13 : 18, C.ink, "bold");
+    w.addSpacer(5);
+    text(w, state.reconnect ? "להגדרה ב־Scriptable ↗" : "לפתיחת LiveStocks ↗", 11, C.accent, "medium");
+    w.addSpacer();
   } else {
-    const m = normalize(state.payload); header(w, state);
-    if (SMALL) renderSmall(w, m); else if (FAMILY === "medium") renderMedium(w, m, state); else if (XL) renderXL(w, m, state); else renderLarge(w, m, state);
+    const m = normalize(state.payload);
+    header(w, state);
+    if (SMALL) renderSmall(w, m);
+    else if (FAMILY === "medium") renderMedium(w, m);
+    else if (XL) renderXL(w, m, state);
+    else renderLarge(w, m, state);
   }
   Script.setWidget(w);
   if (!config.runsInWidget) {
