@@ -1,4 +1,4 @@
-# LiveStocks for Scriptable · v9
+# LiveStocks for Scriptable · v9.1
 
 [Widget script](Stocks%20Status.js) · [Light preview](preview-light.png) · [Dark preview](preview-dark.png)
 
@@ -8,13 +8,15 @@ These previews run the distributed script with sample data in an offline browser
 
 ## Reading the widget
 
+Hebrew rows use explicit spacing and read from the right edge. In the large layout, the total and daily change share a navy panel, with the largest holding on the left. Each daily row starts with a ticker on the right, followed by its bar, signed amount and percentage. The count tells you how many positions are shown.
+
 All four sizes display portfolio value, daily movement, net profit or loss and the gap to your personal target (פער מהיעד). The first two figures describe current holdings. The target compares cumulative net profit to your compounded growth goal through today. The header reports the age of the last usable response.
 
 | Size | Layout |
 | --- | --- |
 | Small | Value above the daily amount and percentage, followed by net profit and the target gap. |
 | Medium | Value and daily movement next to a panel containing both cumulative metrics. |
-| Large | The largest holding’s weight, three leading daily contributors, and a USD/ILS rate. Tap a ticker to open the stock. |
+| Large | The largest holding’s weight, up to four leading daily contributors, and a USD/ILS rate. Tap a ticker to open the stock. |
 | Extra large | Up to six contributors beside the three largest holdings, with their values and weights. |
 
 The bars compare the absolute daily impact of each holding with the largest shown. Signs and colors indicate direction. When daily changes are missing for every holding, the list switches to holding values and labels the change. With partial coverage, the aggregate daily movement is unavailable and the list shows its coverage. The ring measures the largest holding’s share of total value and only appears when the required data is available.
@@ -26,7 +28,7 @@ Use `currency=ILS` (default) or `currency=USD`. In the two larger sizes, `mode=p
 1. Sign in to LiveStocks and open **Settings → Personal widget tokens**. Create a named token and copy it while it is displayed.
 2. Install `Stocks Status.js` in Scriptable and run it inside the app. Paste the token into the secure prompt. It is stored in Scriptable's native Keychain under the exact HTTPS site origin.
 3. Add a Scriptable widget and select this script. Optional parameters: `currency=ILS;mode=value`. To use another deployment, use `baseurl=https://your-host` and run the script with that same host to set up its separate credential.
-4. Run the script inside Scriptable again to replace the token or disconnect this device. Revoke a token from the website to invalidate server access. Tokens expire after 90 days.
+4. Run the script again and choose **הצגת הווידג׳ט** to preview the large layout. The same menu lets you replace the token or disconnect this device. Revoke a token from the website to invalidate server access. Tokens expire after 90 days.
 
 Never paste a token into the script source, widget parameters, a URL, or an iCloud text file. The script does not write tokens to the filesystem. A changed host does not receive credentials saved for another host; HTTP redirects are disabled. Website sign-out and ChatGPT disconnection do not revoke a separately issued widget token.
 
@@ -46,7 +48,7 @@ node widget-auth-test.cjs
 node widget-v7-preview.cjs
 ```
 
-Open the generated `preview.html` locally. Select a size, appearance and scenario. Run `window.check()` in its browser console to scan every example for clipped labels. An empty array means all text fits the simulated frames in that browser. For optional comparisons, set `WIDGET_PREVIEW_BASELINE` to a trusted earlier version of the script and `WIDGET_PREVIEW_OUTPUT` to a separate local HTML path.
+Open the generated `preview.html` locally. Select a size, appearance and scenario. Run `window.check()` in its browser console to scan for clipped labels and misplaced columns. The simulator keeps native stack insertion order independent of the Hebrew text direction. The large gallery example uses a 390 × 390 frame. An empty array means all checks passed in that browser. For optional comparisons, set `WIDGET_PREVIEW_BASELINE` to a trusted earlier version of the script and `WIDGET_PREVIEW_OUTPUT` to a separate local HTML path.
 
 | File | Responsibility |
 | --- | --- |

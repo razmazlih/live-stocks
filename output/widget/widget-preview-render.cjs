@@ -57,7 +57,8 @@ function render(n, axis = 'column') {
     const { size = 12, weight = 400, mono } = n.font || {};
     const min = Math.max(0, Math.min(1, n.minimumScaleFactor ?? 1));
     const style = `font-size:${size}px;font-weight:${weight};color:${color(n.textColor)};opacity:${n.textOpacity ?? 1}`;
-    return `<span class="t${mono ? ' mono' : ''}" style="${escape(style)}" data-size="${size}" data-min="${min}">${escape(n.text)}</span>`;
+    const align = n.textAlign === 'right' ? ' data-align="right"' : '';
+    return `<span class="t${mono ? ' mono' : ''}" dir="auto"${align} style="${escape(style)}" data-size="${size}" data-min="${min}">${escape(n.text)}</span>`;
   }
   if (n.type === 'image') {
     const { width, height } = n.imageSize;
@@ -71,6 +72,11 @@ function render(n, axis = 'column') {
     'flex-direction:' + dir,
     'align-items:' + (n.align || (dir === 'row' ? 'flex-start' : 'stretch')),
   ];
+  // A zero-width native stack uses its content width. An empty rule needs a
+  // horizontal spacer to fill its column; stretching it would invent a line.
+  if (axis === 'column' && n.size?.width === 0 && !n.children.length) {
+    style.push('align-self:flex-start');
+  }
   if (!widget && fills(n, axis)) style.push('flex-grow:1');
   if (axis === 'row' && !n.size?.width) style.push('flex-shrink:1');
   if (n.pad) style.push('padding:' + n.pad.map(x => x + 'px').join(' '));
@@ -91,17 +97,22 @@ function render(n, axis = 'column') {
 }
 
 const css = `
+/* Scriptable lays out horizontal stacks in physical insertion order. Only
+   the individual label resolves its writing direction from its contents. */
 .widget {
-  width:100%; height:100%; direction:rtl;
+  width:100%; height:100%; direction:ltr;
   font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
-  line-height:1.18; letter-spacing:normal; text-align:right;
+  line-height:1.18; letter-spacing:normal; text-align:left;
 }
 .widget, .widget * { box-sizing:border-box; min-width:0; }
 .widget, .widget .stack { display:flex; position:relative; flex:none; isolation:isolate; }
 .widget .drawing { position:absolute; inset:0; z-index:-1; border-radius:inherit; overflow:hidden; }
 .widget .symbol { display:block; flex:none; }
 .widget svg { display:block; width:100%; height:100%; }
-.widget .t { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:none; }
+.widget .t { display:block; unicode-bidi:isolate; white-space:pre; overflow:hidden; text-overflow:ellipsis; flex:none; }
+/* WidgetText.rightAlignText() only applies directly inside ListWidget.
+   Stacks position their children with fixed columns and explicit spacers. */
+.widget > .t[data-align="right"] { text-align:right; }
 .widget .row > .t { flex-shrink:1; }
 .widget .t.mono { font-family:"SF Mono",Menlo,monospace; font-variant-numeric:tabular-nums; }
 `;

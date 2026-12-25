@@ -22,7 +22,7 @@ class Element {
   centerAlignContent() { this.align = 'center'; }
   topAlignContent() { this.align = 'flex-start'; }
   setPadding(...pad) { this.pad = pad; }
-  rightAlignText() {}
+  rightAlignText() { this.textAlign = 'right'; }
 }
 
 class ListWidget extends Element {
@@ -74,7 +74,10 @@ function visuals(dark) {
 function sample(scenario) {
   const differentCurrency = scenario === 'usd';
   const fx = 3.6;
-  const items = [['NVDA', 12000, 62], ['MSFT', 7500, -38], ['AAPL', 4500, 18]];
+  const items = [
+    ['NVDA', 7200, 62], ['MSFT', 5400, -38], ['AAPL', 4200, 29], ['AMZN', 2800, -17],
+    ['TSLA', 2000, 12], ['META', 1500, -9], ['GOOG', 900, 3],
+  ];
   const net = scenario === 'missing' ? null : scenario === 'above' ? 6200 : scenario === 'loss' ? -1510 : 3650;
   const limit = scenario === 'loss' ? -1 : 1;
   const payload = {

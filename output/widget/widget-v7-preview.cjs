@@ -6,7 +6,7 @@ const { render, css, fitScript } = require('./widget-preview-render.cjs');
 const families = {
   small: ['קטן', 155, 155],
   medium: ['בינוני', 329, 155],
-  large: ['גדול', 329, 329],
+  large: ['גדול', 390, 390],
   extraLarge: ['גדול במיוחד', 715, 345],
 };
 const scenarios = {
