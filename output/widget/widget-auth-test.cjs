@@ -150,6 +150,23 @@ const { run, fixture, TOKEN, HOST, fingerprint, links } = require('./widget-v7-t
     assert(offline.rendered.some(text => text.includes('שמור')));
   });
 
+  await check('personalized script imports once, pins its host and respects disconnect', async () => {
+    const template = require('node:fs').readFileSync(require('node:path').join(__dirname, 'Stocks Status.js'), 'utf8');
+    const personal = { origin: HOST, id: 'test-device', token: TOKEN };
+    const script = template.replace('const PERSONAL_WIDGET = null;', `const PERSONAL_WIDGET = ${JSON.stringify(personal)};`);
+    const options = { script, token: null, baseUrl: 'https://another.example', keys: new Map() };
+    const first = await run(fixture, { ...options, runsInWidget: false });
+    assert.equal(first.shownAlerts.length, 0);
+    assert.equal(first.requests[0].url, HOST + '/api/widget/summary');
+    assert.equal(first.requests[0].headers.Authorization, 'Bearer ' + TOKEN);
+    assert.equal((await run(fixture, options)).requests.length, 1);
+    await run(fixture, { ...options, runsInWidget: false, alerts: [{ choice: 2 }] });
+    assert.equal((await run(fixture, options)).requests.length, 0);
+    const fresh = { ...options, keys: new Map() };
+    await run(fixture, { ...fresh, status: 401 });
+    assert.equal((await run(fixture, fresh)).requests.length, 0);
+  });
+
   await check('native setup uses a secure prompt and stores token only in host-specific Keychain', async () => {
     const result = await run(fixture, { token: null, runsInWidget: false, alerts: [{ choice: 0, token: TOKEN }] });
     assert.equal(result.shownAlerts[0].secure, true);

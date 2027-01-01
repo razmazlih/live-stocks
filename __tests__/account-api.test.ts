@@ -151,6 +151,10 @@ describe('widget provisioning and metadata', () => {
     const created = await createWidget(request('POST', { name: ' Phone ' }));
     expect(created.status).toBe(201);
     const payload = await created.json();
+    expect(created.headers.get('cache-control')).toContain('no-store');
+    expect(payload.script).toMatch(/^\/\/ Variables used by Scriptable/);
+    expect(payload.script).toContain(`const PERSONAL_WIDGET = ${JSON.stringify({ origin, id: widgetId, token: payload.token })};`);
+    expect(payload.script).toContain('await main()');
     expect(payload.token).toMatch(/^lst_widget_[A-Za-z0-9_-]{43}$/);
     expect(mocks.rpc).toHaveBeenCalledWith('server_widget_tokens', {
       p_user_id: userId, p_action: 'create', p_name: 'Phone', p_token_hash: createHash('sha256').update(payload.token).digest('hex'),

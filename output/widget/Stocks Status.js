@@ -6,12 +6,13 @@
  * Native small / medium / large / extraLarge layouts for Scriptable.
  * Parameters: currency=ILS|USD; mode=value|pnl; baseurl=https://your-host
  * Run in Scriptable to store a personal read-only token in native Keychain.
- * Never put a token in script source, widget parameters, or iCloud files.
+ * A personalized copy contains a secret. Do not share it or put tokens in URLs.
  * Daily change is the latest quoted holding movement, not a live account return.
  * Daily change follows the API: prior close, or entry for positions opened today.
  * ILS daily movement converts USD movement at current FX; excludes FX movement.
  * Response update time is not the exchange quote time. No invented chart/history.
  */
+const PERSONAL_WIDGET = null;
 const SETTINGS = { baseUrl: "https://razmaz-live-stocks.vercel.app", refresh: 15, timeout: 15 };
 // Preview the full iPhone layout when Scriptable supplies no Home Screen family.
 const FAMILY = ["small", "medium", "large", "extraLarge"].includes(config.widgetFamily)
@@ -39,6 +40,8 @@ function options(raw) {
   return out;
 }
 const OPTIONS = options(args.widgetParameter);
+// Never allow a widget parameter or a run URL to redirect an embedded token.
+if (PERSONAL_WIDGET) OPTIONS.baseUrl = httpsOrigin(PERSONAL_WIDGET.origin);
 const C = {
   bg: Color.dynamic(new Color("F3F6FB"), new Color("0D1420")),
   ink: Color.dynamic(new Color("101E37"), new Color("EEF3FB")),
@@ -173,7 +176,19 @@ function fingerprint(value) {
   }
   return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
 }
-function credentialKey() { return `livestocks.widget.v1:${OPTIONS.baseUrl}`; }
+function credentialKey() {
+  const suffix = PERSONAL_WIDGET ? ":" + PERSONAL_WIDGET.id : "";
+  return `livestocks.widget.v1:${OPTIONS.baseUrl}${suffix}`;
+}
+function importPersonalToken() {
+  if (!PERSONAL_WIDGET || !OPTIONS.baseUrl) return false;
+  // Keep this marker after disconnect, replacement, expiry or rejection.
+  const marker = credentialKey() + ":imported";
+  if (Keychain.contains(marker)) return false;
+  Keychain.set(credentialKey(), PERSONAL_WIDGET.token);
+  Keychain.set(marker, "1");
+  return true;
+}
 function readCredential() {
   try {
     if (!OPTIONS.baseUrl || !Keychain.contains(credentialKey())) return null;
@@ -598,7 +613,8 @@ function renderXL(w, m, state) {
 }
 
 async function main() {
-  if (!config.runsInWidget) await setupCredential();
+  const imported = importPersonalToken();
+  if (!config.runsInWidget && !imported) await setupCredential();
   const state = await load(), w = new ListWidget();
   w.backgroundColor = C.bg;
   const gradient = new LinearGradient();

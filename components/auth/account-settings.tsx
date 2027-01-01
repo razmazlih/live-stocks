@@ -12,6 +12,7 @@ import { AccountLinking } from './account-linking';
 import { SignInMethods } from './sign-in-methods';
 
 type Widget = { id: string; name: string; createdAt: string; expiresAt: string; revokedAt: string | null; lastUsedAt: string | null };
+type CreatedWidget = { token: string; script: string; widget: Widget };
 type Connections = { mcp: { enabled: boolean; connected: boolean; revokedAt: string | null }; widgets: Widget[] };
 
 async function accountRequest<T>(path: string, options?: RequestInit): Promise<T> {
@@ -31,7 +32,7 @@ export function AccountSettings({ locale, onCredentialChange }: { locale: 'he' |
   const [newCredential, setNewCredential] = useState('');
   const [connections, setConnections] = useState<Connections | null>(null);
   const [widgetName, setWidgetName] = useState('');
-  const [createdToken, setCreatedToken] = useState<string | null>(null);
+  const [createdWidget, setCreatedWidget] = useState<CreatedWidget | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
   const accountRequests = useRef(new AbortController());
@@ -127,29 +128,56 @@ export function AccountSettings({ locale, onCredentialChange }: { locale: 'he' |
         <h2 className="text-lg font-semibold">{he ? 'טוקנים אישיים לווידג׳ט' : 'Personal widget tokens'}</h2>
         <p className="text-sm text-slate-500">{he ? 'כל טוקן מאפשר קריאת נתוני התיק בלבד, תקף ל־90 יום וניתן לבטל אותו בכל עת.' : 'Each token grants read-only portfolio access, expires after 90 days, and can be revoked at any time.'}</p>
         <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); void perform('widget', async () => {
-          const created = await request<{ token: string; widget: Widget }>('widgets', { method: 'POST', body: JSON.stringify({ name: widgetName.trim() }) });
-          setCreatedToken(created.token);
+          const created = await request<CreatedWidget>('widgets', { method: 'POST', body: JSON.stringify({ name: widgetName.trim() }) });
+          setCreatedWidget(created);
           setWidgetName('');
           setConnections((current) => current ? { ...current, widgets: [created.widget, ...current.widgets] } : current);
         }); }}>
           <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="widget-name">{he ? 'שם המכשיר או הווידג׳ט' : 'Device or widget name'}</Label><Input id="widget-name" maxLength={80} value={widgetName} onChange={(event) => setWidgetName(event.target.value)} placeholder={he ? 'למשל: האייפון שלי' : 'For example: My iPhone'} /></div>
-          <Button type="submit" disabled={Boolean(busy) || !connections || !widgetName.trim() || Boolean(createdToken)}>{he ? 'יצירת טוקן' : 'Create token'}</Button>
+          <Button type="submit" disabled={Boolean(busy) || !connections || !widgetName.trim() || Boolean(createdWidget)}>{he ? 'יצירת טוקן' : 'Create token'}</Button>
         </form>
-        {createdToken && <div role="status" className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-          <p className="text-sm font-medium">{he ? 'יש להעתיק כעת. הטוקן מוצג פעם אחת בלבד.' : 'Copy it now. This token is shown only once.'}</p>
-          <Input aria-label={he ? 'טוקן חדש לווידג׳ט' : 'New widget token'} value={createdToken} readOnly dir="ltr" onFocus={(event) => event.target.select()} />
-          <div className="flex flex-wrap gap-3"><Button type="button" variant="outline" onClick={() => { void navigator.clipboard.writeText(createdToken).then(() => toast.success(he ? 'הטוקן הועתק' : 'Token copied')).catch(() => toast.error(he ? 'יש לסמן ולהעתיק את הטוקן ידנית' : 'Select the token and copy it manually')); }}>{he ? 'העתקה' : 'Copy'}</Button><Button type="button" variant="ghost" onClick={() => setCreatedToken(null)}>{he ? 'סיום והסתרת הטוקן' : 'Done, hide token'}</Button></div>
-        </div>}
+        {createdWidget && <WidgetCopyOptions created={createdWidget} he={he} onDone={() => setCreatedWidget(null)} />}
         {connections?.widgets.length === 0 && <p className="text-sm text-slate-500">{he ? 'עדיין אין טוקנים לחשבון זה' : 'No tokens for this account yet'}</p>}
         <ul className="divide-y divide-slate-200/40">{!connections && !loadError && <li aria-hidden="true" className="flex h-[68px] items-center justify-between"><Skeleton className="h-4 w-32" /><Skeleton className="h-9 w-16" /></li>}{connections?.widgets.map((widget) => <li key={widget.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="min-w-0 space-y-1"><p className="break-words text-sm font-medium">{widget.name}</p><p className="text-xs text-slate-500">{widget.revokedAt ? (he ? 'בוטל' : 'Revoked') : `${he ? 'תוקף עד' : 'Expires'} ${new Date(widget.expiresAt).toLocaleDateString(he ? 'he-IL' : 'en-US')}`}</p></div>
           {!widget.revokedAt && <Button size="sm" type="button" variant="outline" disabled={Boolean(busy)} onClick={() => { void perform(`revoke:${widget.id}`, async () => {
             await request(`widgets/${encodeURIComponent(widget.id)}`, { method: 'DELETE' });
-            setCreatedToken(null);
+            setCreatedWidget(current => current?.widget.id === widget.id ? null : current);
             setConnections(await request<Connections>('connections'));
           }); }}>{he ? 'ביטול טוקן' : 'Revoke token'}</Button>}
         </li>)}</ul>
       </div>
     </DashboardSurface>
+  </div>;
+}
+
+function WidgetCopyOptions({ created, he, onDone }: { created: CreatedWidget; he: boolean; onDone: () => void }) {
+  const [manual, setManual] = useState(false);
+  async function copy(kind: 'script' | 'token') {
+    const full = kind === 'script';
+    try {
+      await navigator.clipboard.writeText(created[kind]);
+      setManual(false);
+      toast.success(full ? (he ? 'קוד הווידג׳ט הועתק' : 'Widget code copied') : (he ? 'הטוקן הועתק' : 'Token copied'));
+    } catch {
+      setManual(full);
+      toast.error(he ? 'יש לסמן את הטקסט ולהעתיק ידנית' : 'Select the text and copy it manually');
+    }
+  }
+
+  return <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+    <p role="status" className="text-sm font-medium">{he ? 'הטוקן מוצג פעם אחת בלבד. אפשר להעתיק את הקוד המלא ולהדביק אותו בסקריפט חדש ב־Scriptable.' : 'This token is shown only once. Copy the full code and paste it into a new script in Scriptable.'}</p>
+    <p className="text-sm">{he ? 'הקוד כולל את הטוקן הסודי ועשוי להסתנכרן ל־iCloud. אין לשתף אותו.' : 'The code contains your secret token and may sync to iCloud. Keep it private.'}</p>
+    <Button type="button" className="w-full whitespace-normal" onClick={() => void copy('script')}>
+      {he ? 'העתקת קוד הווידג׳ט עם הטוקן' : 'Copy widget code with token'}
+    </Button>
+    {manual && <textarea className="glass-control h-36 w-full rounded-xl p-2 font-mono text-xs" readOnly dir="ltr"
+      aria-label={he ? 'קוד הווידג׳ט להעתקה ידנית' : 'Widget code for manual copying'}
+      value={created.script} onFocus={event => event.target.select()} />}
+    <Input aria-label={he ? 'טוקן חדש לווידג׳ט' : 'New widget token'} value={created.token} readOnly dir="ltr" onFocus={event => event.target.select()} />
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="outline" onClick={() => void copy('token')}>{he ? 'העתקת הטוקן בלבד' : 'Copy token only'}</Button>
+      <Button type="button" variant="ghost" onClick={onDone}>{he ? 'סיום והסתרה' : 'Done, hide both'}</Button>
+    </div>
   </div>;
 }

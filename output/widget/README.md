@@ -25,12 +25,16 @@ Use `currency=ILS` (default) or `currency=USD`. In the two larger sizes, `mode=p
 
 ## Connect your account
 
+**Quick setup.** In Settings → Personal widget tokens, create a token and choose **Copy widget code with token** while it is visible. Paste into a new Scriptable script, run it, and select it in your Home Screen widget. This copy is pinned to the issuing site and imports the token into Keychain on first run. The secret remains in the script and may sync via iCloud. Keep the script private. Disconnecting on one device does not protect other copies. Revoke the token in Settings if the code is exposed.
+
+**Keychain-only setup**
+
 1. Sign in to LiveStocks and open **Settings → Personal widget tokens**. Create a named token and copy it while it is displayed.
 2. Install `Stocks Status.js` in Scriptable and run it inside the app. Paste the token into the secure prompt. It is stored in Scriptable's native Keychain under the exact HTTPS site origin.
 3. Add a Scriptable widget and select this script. Optional parameters: `currency=ILS;mode=value`. To use another deployment, use `baseurl=https://your-host` and run the script with that same host to set up its separate credential.
 4. Run the script again and choose **הצגת הווידג׳ט** to preview the large layout. The same menu lets you replace the token or disconnect this device. Revoke a token from the website to invalidate server access. Tokens expire after 90 days.
 
-Never paste a token into the script source, widget parameters, a URL, or an iCloud text file. The script does not write tokens to the filesystem. A changed host does not receive credentials saved for another host; HTTP redirects are disabled. Website sign-out and ChatGPT disconnection do not revoke a separately issued widget token.
+Use **Copy token only** for this setup. Keep the token out of widget parameters, URLs and text files. A changed host does not receive credentials saved for another host; HTTP redirects are disabled. Website sign-out and ChatGPT disconnection do not revoke a separately issued widget token.
 
 The widget keeps its last usable portfolio locally until token expiry. If a refresh fails or temporarily drops a previously available portfolio metric, the widget shows the saved snapshot and its age. A successful response with an explicit history or commission limitation takes precedence for profit and forecast figures. Cache names and records are scoped to the HTTPS origin and a non-secret token fingerprint. Missing credentials, known expiry, and HTTP 401/403 clear the cache and show a reconnect prompt; denied requests never fall back to a saved portfolio. The upgrade removes only this widget's legacy `stocks-glance-v3-<hex>.json` cache files. Keychain behavior and prompts are tested with mocked Scriptable APIs; no physical-device claim is made.
 

@@ -58,7 +58,10 @@ supabase.txt
 /.agents/
 /.codex/
 /.env*
-/output/
+/output/*
+!/output/widget/
+/output/widget/*
+!/output/widget/Stocks Status.js
 /.local/
 /docs/
 /plugins/
